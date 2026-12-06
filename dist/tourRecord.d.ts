@@ -1,4 +1,4 @@
-import type { TourCardSpec } from './tourSpec';
+import type { TourCardSpec } from './tourSpec.js';
 export type TourSeen = Readonly<Record<string, number>>;
 export declare const readTourSeen: (raw: unknown) => Record<string, number>;
 export declare const isUnseen: (card: TourCardSpec, seen: TourSeen) => boolean;

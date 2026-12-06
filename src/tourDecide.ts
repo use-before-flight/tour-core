@@ -1,4 +1,4 @@
-import type { TourCardSpec } from './tourSpec'
+import type { TourCardSpec } from './tourSpec.js'
 
 // WHAT THE TOUR DOES NEXT, given the card showing (if any) and the cards
 // due now in page order. A TOUR is only the cards shown one after

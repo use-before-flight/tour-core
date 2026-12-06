@@ -1,7 +1,7 @@
-import { isUnseen } from './tourRecord'
-import type { TourSeen } from './tourRecord'
-import type { TourElement, TourItem, TourRect } from './tourRegistry'
-import type { TourCardSpec } from './tourSpec'
+import { isUnseen } from './tourRecord.js'
+import type { TourSeen } from './tourRecord.js'
+import type { TourElement, TourItem, TourRect } from './tourRegistry.js'
+import type { TourCardSpec } from './tourSpec.js'
 
 // WHICH CARDS ARE DUE, AND IN WHAT ORDER. Due: unseen, drawn, and its
 // condition, if it has one, holds. In page order: the order the page

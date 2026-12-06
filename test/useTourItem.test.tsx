@@ -5,8 +5,8 @@ import {
   ringRect,
   TourRegistryProvider,
   useTourItem,
-} from '../src'
-import type { TourCardSpec, TourRect, TourRegistry } from '../src'
+} from '../src/index.js'
+import type { TourCardSpec, TourRect, TourRegistry } from '../src/index.js'
 
 const SEARCH: TourCardSpec = {
   id: 'search',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { decideTour, isLastCard, tourProgress } from '../src'
-import type { TourCardSpec, TourDecision, TourShowing } from '../src'
+import { decideTour, isLastCard, tourProgress } from '../src/index.js'
+import type { TourCardSpec, TourDecision, TourShowing } from '../src/index.js'
 
 const card = (id: string): TourCardSpec => ({
   id,

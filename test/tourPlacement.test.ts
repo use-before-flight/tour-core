@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE } from '../src'
+import { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE } from '../src/index.js'
 
 const SCREEN = { width: 1000, height: 800 }
 const CARD = { width: 300, height: 200 }

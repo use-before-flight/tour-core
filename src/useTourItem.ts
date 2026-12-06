@@ -5,8 +5,8 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react'
-import type { TourElement, TourRect, TourRegistry } from './tourRegistry'
-import type { TourCardSpec } from './tourSpec'
+import type { TourElement, TourRect, TourRegistry } from './tourRegistry.js'
+import type { TourCardSpec } from './tourSpec.js'
 
 // THE REGISTRY OF THE PAGE, handed down to every control that declares a
 // card. A context reaches into portals, so a control drawn in a menu's

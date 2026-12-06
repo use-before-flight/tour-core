@@ -5,8 +5,8 @@ import {
   isNewcomer,
   readTourSeen,
   showingRect,
-} from '../src'
-import type { TourCardSpec, TourRect, TourRing } from '../src'
+} from '../src/index.js'
+import type { TourCardSpec, TourRect, TourRing } from '../src/index.js'
 
 // Page order is the DOM's own; the rectangles are handed in, because the
 // suite's DOM performs no layout.

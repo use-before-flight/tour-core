@@ -1,4 +1,4 @@
-import type { TourRect } from './tourRegistry';
+import type { TourRect } from './tourRegistry.js';
 export type TourSize = {
     readonly width: number;
     readonly height: number;

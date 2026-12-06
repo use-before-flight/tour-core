@@ -1,4 +1,4 @@
-import type { TourSeen } from './tourRecord'
+import type { TourSeen } from './tourRecord.js'
 
 // ONE CARD OF A TOUR, as the control it explains declares it. Written in
 // code, so the compiler checks its shape; `tourCardFaults` checks what

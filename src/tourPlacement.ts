@@ -1,4 +1,4 @@
-import type { TourRect } from './tourRegistry'
+import type { TourRect } from './tourRegistry.js'
 
 // WHERE THE CARD GOES, from where it is going to be drawn, the screen's
 // size and the card's own, so an application can place it before it is

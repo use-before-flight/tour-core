@@ -1,4 +1,4 @@
-import type { TourCardSpec } from './tourSpec';
+import type { TourCardSpec } from './tourSpec.js';
 export type TourRect = {
     readonly left: number;
     readonly top: number;

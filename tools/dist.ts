@@ -44,7 +44,18 @@ try {
     console.error('Run bun run build and commit dist/.')
     process.exit(1)
   }
-  console.log(`ok: dist/ is what the source builds to (${built.length} files)`)
+  // Node resolves an ES module's imports only by their full names, and an
+  // application's test runner or tools may load the package through Node;
+  // Bun and the bundlers fill in a missing extension, so only Node can
+  // show that one is missing.
+  execFileSync(
+    'node',
+    ['--input-type=module', '-e', "await import('./dist/index.js')"],
+    { cwd: root, stdio: 'inherit' }
+  )
+  console.log(
+    `ok: dist/ is what the source builds to (${built.length} files), and Node loads it`
+  )
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }

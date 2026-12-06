@@ -1,4 +1,4 @@
-import type { TourCardSpec } from './tourSpec';
+import type { TourCardSpec } from './tourSpec.js';
 export type TourEvent = 'look' | 'next' | 'skip';
 export type TourShowing = {
     readonly card: TourCardSpec;

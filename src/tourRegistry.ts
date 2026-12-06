@@ -1,4 +1,4 @@
-import type { TourCardSpec } from './tourSpec'
+import type { TourCardSpec } from './tourSpec.js'
 
 // THE CARDS ON THE PAGE NOW: each control that is drawn registers the
 // card that explains it, with its element, and unregisters as it goes.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { tourCardFaults } from '../src'
-import type { TourCardSpec } from '../src'
+import { tourCardFaults } from '../src/index.js'
+import type { TourCardSpec } from '../src/index.js'
 
 const card = (over: Partial<TourCardSpec> = {}): TourCardSpec => ({
   id: 'search',

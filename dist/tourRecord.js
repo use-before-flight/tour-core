@@ -1,4 +1,4 @@
-import { TOUR_CARD_ID_PATTERN } from './tourSpec';
+import { TOUR_CARD_ID_PATTERN } from './tourSpec.js';
 const emptySeen = () => Object.create(null);
 const isRevision = (value) => typeof value === 'number' && Number.isInteger(value) && value > 0;
 // A RECORD FROM OUTSIDE — storage, or a host — kept entry by entry: an

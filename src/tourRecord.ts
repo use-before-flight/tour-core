@@ -1,5 +1,5 @@
-import { TOUR_CARD_ID_PATTERN } from './tourSpec'
-import type { TourCardSpec } from './tourSpec'
+import { TOUR_CARD_ID_PATTERN } from './tourSpec.js'
+import type { TourCardSpec } from './tourSpec.js'
 
 // THE USER'S RECORD: for each card they have seen, the revision they
 // saw. One mark, whether they read the card or skipped past it, because

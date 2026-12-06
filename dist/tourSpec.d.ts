@@ -1,4 +1,4 @@
-import type { TourSeen } from './tourRecord';
+import type { TourSeen } from './tourRecord.js';
 export type TourCardSpec = {
     readonly id: string;
     readonly revision: number;

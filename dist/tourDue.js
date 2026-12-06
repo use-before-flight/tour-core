@@ -1,4 +1,4 @@
-import { isUnseen } from './tourRecord';
+import { isUnseen } from './tourRecord.js';
 // WHICH CARDS ARE DUE, AND IN WHAT ORDER. Due: unseen, drawn, and its
 // condition, if it has one, holds. In page order: the order the page
 // draws its elements, an element before everything inside it, so no card
