@@ -1,0 +1,80 @@
+import type { TourRect } from './tourRegistry'
+
+// WHERE THE CARD GOES, from where it is going to be drawn, the screen's
+// size and the card's own, so an application can place it before it is
+// painted:
+//   - ringing nothing: the middle of the screen;
+//   - with a rectangle to keep clear of (a menu the card explains a row
+//     of): beside it, to its left if there is room and else to its right,
+//     level with the ring, so the card covers none of it;
+//   - otherwise: below the ring if all of the card fits there, else above
+//     it, centred on it either way and kept on the screen;
+//   - in the middle of the screen when it fits on no side.
+
+export type TourSize = { readonly width: number; readonly height: number }
+
+export type TourPlacement = { readonly left: number; readonly top: number }
+
+// Between a card and what it rings.
+export const TOUR_CARD_GAP = 12
+
+// Clear of the screen's edges, so a card never touches them.
+export const TOUR_SCREEN_EDGE = 8
+
+const centred = (card: TourSize, screen: TourSize): TourPlacement => ({
+  left: Math.max(TOUR_SCREEN_EDGE, (screen.width - card.width) / 2),
+  top: Math.max(TOUR_SCREEN_EDGE, (screen.height - card.height) / 2),
+})
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.max(low, Math.min(value, high))
+
+const beside = (
+  clear: TourRect,
+  ring: TourRect,
+  card: TourSize,
+  screen: TourSize
+): TourPlacement | null => {
+  const top = clamp(
+    ring.top + ring.height / 2 - card.height / 2,
+    TOUR_SCREEN_EDGE,
+    screen.height - card.height - TOUR_SCREEN_EDGE
+  )
+  const left = clear.left - TOUR_CARD_GAP - card.width
+  if (left >= TOUR_SCREEN_EDGE) return { left, top }
+  const right = clear.left + clear.width + TOUR_CARD_GAP
+  if (right + card.width <= screen.width - TOUR_SCREEN_EDGE) {
+    return { left: right, top }
+  }
+  return null
+}
+
+export const placeTourCard = ({
+  ring,
+  card,
+  screen,
+  keepClear = null,
+}: {
+  ring: TourRect | null
+  card: TourSize
+  screen: TourSize
+  keepClear?: TourRect | null
+}): TourPlacement => {
+  if (ring === null) return centred(card, screen)
+  if (keepClear !== null) {
+    const placed = beside(keepClear, ring, card, screen)
+    if (placed !== null) return placed
+  }
+  const left = clamp(
+    ring.left + ring.width / 2 - card.width / 2,
+    TOUR_SCREEN_EDGE,
+    screen.width - card.width - TOUR_SCREEN_EDGE
+  )
+  const below = ring.top + ring.height + TOUR_CARD_GAP
+  if (below + card.height <= screen.height - TOUR_SCREEN_EDGE) {
+    return { left, top: below }
+  }
+  const above = ring.top - TOUR_CARD_GAP - card.height
+  if (above >= TOUR_SCREEN_EDGE) return { left, top: above }
+  return centred(card, screen)
+}

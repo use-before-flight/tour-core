@@ -1,0 +1,5 @@
+# The tests run in a DOM: a registry holds elements, and the hook is
+# rendered. Discovery is scoped to the tests.
+[test]
+root = "./test"
+preload = ["./test/setup.ts"]

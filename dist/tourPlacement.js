@@ -1,0 +1,38 @@
+// Between a card and what it rings.
+export const TOUR_CARD_GAP = 12;
+// Clear of the screen's edges, so a card never touches them.
+export const TOUR_SCREEN_EDGE = 8;
+const centred = (card, screen) => ({
+    left: Math.max(TOUR_SCREEN_EDGE, (screen.width - card.width) / 2),
+    top: Math.max(TOUR_SCREEN_EDGE, (screen.height - card.height) / 2),
+});
+const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+const beside = (clear, ring, card, screen) => {
+    const top = clamp(ring.top + ring.height / 2 - card.height / 2, TOUR_SCREEN_EDGE, screen.height - card.height - TOUR_SCREEN_EDGE);
+    const left = clear.left - TOUR_CARD_GAP - card.width;
+    if (left >= TOUR_SCREEN_EDGE)
+        return { left, top };
+    const right = clear.left + clear.width + TOUR_CARD_GAP;
+    if (right + card.width <= screen.width - TOUR_SCREEN_EDGE) {
+        return { left: right, top };
+    }
+    return null;
+};
+export const placeTourCard = ({ ring, card, screen, keepClear = null, }) => {
+    if (ring === null)
+        return centred(card, screen);
+    if (keepClear !== null) {
+        const placed = beside(keepClear, ring, card, screen);
+        if (placed !== null)
+            return placed;
+    }
+    const left = clamp(ring.left + ring.width / 2 - card.width / 2, TOUR_SCREEN_EDGE, screen.width - card.width - TOUR_SCREEN_EDGE);
+    const below = ring.top + ring.height + TOUR_CARD_GAP;
+    if (below + card.height <= screen.height - TOUR_SCREEN_EDGE) {
+        return { left, top: below };
+    }
+    const above = ring.top - TOUR_CARD_GAP - card.height;
+    if (above >= TOUR_SCREEN_EDGE)
+        return { left, top: above };
+    return centred(card, screen);
+};

@@ -1,0 +1,2 @@
+# What the compiler writes is checked against the source, byte for byte.
+dist/

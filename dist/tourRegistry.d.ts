@@ -1,0 +1,24 @@
+import type { TourCardSpec } from './tourSpec';
+export type TourRect = {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+};
+export interface TourElement {
+    getBoundingClientRect(): TourRect;
+    compareDocumentPosition(other: object): number;
+}
+export type TourRing = 'element' | 'nothing' | (() => TourRect | null);
+export type TourItem = {
+    readonly card: TourCardSpec;
+    readonly element: TourElement;
+    readonly ring: TourRing;
+};
+export declare const createTourRegistry: () => {
+    register(item: TourItem): () => void;
+    items(): readonly TourItem[];
+    version(): number;
+    subscribe(listener: () => void): () => void;
+};
+export type TourRegistry = ReturnType<typeof createTourRegistry>;
