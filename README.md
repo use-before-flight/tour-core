@@ -12,7 +12,7 @@ From this repository, at a version's tag:
 
 ```json
 "dependencies": {
-  "tour-core": "github:<owner>/tour-core#v1.0.0"
+  "tour-core": "github:<owner>/tour-core#v1.1.0"
 }
 ```
 
@@ -20,7 +20,8 @@ The built files are committed, so nothing is built on install.
 
 ## The model
 
-- **Card**: an id, a revision, a title and words, and optionally a condition on the record. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
+- **Card**: an id, a revision, a title and words, and optionally a condition on the record, and whether it is interactable. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
+- **Interactable**: a card whose control the user may use while the card shows. The application lets presses inside the ring through to the control and holds everything else still, as for any card. Using the control is never a step of the tour: Next moves on whether the user has used it or not.
 - **Record**: for each card seen, the revision seen. One mark, whether the user read the card or skipped past it.
 - **Drawn**: registered, with a rectangle of some size, on the screen or not. A card that rings nothing is drawn while it is registered.
 - **Due**: unseen, drawn, and its condition holds.

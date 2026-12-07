@@ -1,7 +1,7 @@
 // Lower-case letters, digits and hyphens, so an id can be folded into a
 // longer one (a server's list of seen ids, say) without escaping.
 export const TOUR_CARD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-// Every way a set of cards breaks the rules the compiler cannot check,
+// Every way a set of cards fails the rules the compiler cannot check,
 // one sentence each, naming the card; none when they are sound.
 export const tourCardFaults = (cards) => {
     const faults = [];
