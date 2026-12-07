@@ -66,7 +66,7 @@ const add = (
   spec: TourCardSpec,
   el: HTMLElement,
   ring: TourRing = 'element'
-) => reg.register({ card: spec, element: el, ring, clip: null })
+) => reg.register({ card: spec, element: el, ring })
 
 const ids = (
   reg: ReturnType<typeof registry>,

@@ -67,6 +67,7 @@ Look at the page and decide what shows. A control comes into sight as the user s
 ```ts
 import {
   anyUnseen,
+  clipSight,
   createTourStillness,
   decideTour,
   dueCards,
@@ -76,6 +77,7 @@ import {
 const isStill = createTourStillness() // one for the conductor's lifetime
 
 // Every TOUR_LOOK_MS while no card shows and anyUnseen(registry.items(), seen):
+const sight = clipSight(windowSize, registry.clipBoxes()) // or another measure
 const found = dueCards(registry.items(), seen, sight)
 if (isStill(found, performance.now())) {
   const due = found.map(({ card }) => card)
@@ -100,7 +102,7 @@ expect(tourCardFaults(ALL_CARDS)).toEqual([])
 A control's own rectangle cannot say whether the user can see it. It may lie beyond the window's edge, be cut off by a box round it (a scroll view, or any box that cuts off what overflows it), be covered by something drawn over it, or be transparent. What an application can measure of these depends on its platform, so the application hands `dueCards` and `showingRect` its measure of sight, a `TourSight`: given a registered item and the whole rectangle its card rings, the part the user can see, or `null`.
 
 - **`windowSight(screen)`**: the part inside the window, `screen` being the window's `{ width, height }`. For an application where nothing but the window's edge hides a control.
-- **`clipSight(screen)`**: the part inside the window and every clipping box the application names round the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application where nothing is, outside the dialogs it waits out.
+- **`clipSight(screen, registry.clipBoxes())`**: the part inside the window and inside every clipping box the application names that holds the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application where nothing is, outside the dialogs it waits out. It measures the boxes as it is made, so make one for each look.
 - **An application's own**: a web page can ask the browser what is drawn on top at points across the control (`document.elementsFromPoint`), which sees covering and clipping alike with nothing named. It must pass over the tour's own layer, which is on top while a card shows. The measure is handed the item, so it can tell a card that rings what a function measures, which has no element of its own to find.
 
 For `clipSight`, wrap each clipping box that holds a control with a card, and put the ref it hands you on the box's own element:
@@ -111,7 +113,7 @@ import { TourClipBox } from 'tour-core'
 ;<TourClipBox>{(ref) => <ScrollView ref={ref}>{rows}</ScrollView>}</TourClipBox>
 ```
 
-Boxes nest: a control is measured against every box round it. A box whose element is not drawn cuts off nothing. Content drawn through a portal outside its box's element, though inside the box in React (a menu's panel, say), goes in a `TourUnclipped`, or it is measured against a box that does not hold it.
+The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 
 ## Working on it
 

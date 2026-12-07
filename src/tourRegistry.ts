@@ -1,9 +1,9 @@
 import type { TourCardSpec } from './tourSpec.js'
 
 // THE CARDS ON THE PAGE NOW: each control that is drawn registers the
-// card that explains it, with its element and the clipping box round it,
-// and unregisters as it goes. Kept outside any store, because it holds
-// elements.
+// card that explains it, with its element, and unregisters as it goes;
+// and so does each clipping box the application names. Kept outside any
+// store, because it holds elements.
 
 export type TourRect = {
   readonly left: number
@@ -13,11 +13,11 @@ export type TourRect = {
 }
 
 // WHAT A CARD IS PLACED BY: an element that can say where it is on the
-// screen and whether another comes before or after it in the page. A
-// browser's element has both, and so has React Native's. Each takes only
-// its own kind of node to compare with, which this cannot name without
-// naming one of them; the registry only ever hands it another registered
-// element.
+// screen and whether another comes before or after it in the page, or
+// holds it. A browser's element has both, and so has React Native's.
+// Each takes only its own kind of node to compare with, which this cannot
+// name without naming one of them; the registry only ever hands it
+// another registered element.
 export interface TourElement {
   getBoundingClientRect(): TourRect
   compareDocumentPosition(other: object): number
@@ -28,27 +28,18 @@ export interface TourElement {
 // that has no element of its own, such as a part of a drawing.
 export type TourRing = 'element' | 'nothing' | (() => TourRect | null)
 
-// A CLIPPING BOX round a control: a view that cuts off whatever of its
-// content lies outside it, such as a scroll view. `rect` measures the
-// part of the screen it shows, or answers null while its element is not
-// drawn; `outer` is the box round it.
-export type TourClip = {
-  readonly rect: () => TourRect | null
-  readonly outer: TourClip | null
-}
-
 export type TourItem = {
   readonly card: TourCardSpec
   // The card's place in page order, and what it rings by default.
   readonly element: TourElement
   readonly ring: TourRing
-  // The innermost clipping box the application named round the element,
-  // for a measure of sight that uses them; null for none.
-  readonly clip: TourClip | null
 }
 
 export const createTourRegistry = () => {
   const items = new Set<TourItem>()
+  // One entry a registration, so an element named twice stays a box until
+  // both have gone.
+  const boxes = new Set<{ readonly element: TourElement }>()
   const listeners = new Set<() => void>()
   let version = 0
   const changed = () => {
@@ -67,7 +58,22 @@ export const createTourRegistry = () => {
     items(): readonly TourItem[] {
       return [...items]
     },
-    // Changes with every registration and unregistration.
+    // A CLIPPING BOX: a view that cuts off whatever of its content lies
+    // outside it, such as a scroll view, for `clipSight`. Not a change
+    // listeners hear of: a box decides nothing until a conductor looks,
+    // and it looks on its timer while any card is unseen. Answers the way
+    // to unregister.
+    registerClipBox(element: TourElement): () => void {
+      const box = { element }
+      boxes.add(box)
+      return () => {
+        boxes.delete(box)
+      }
+    },
+    clipBoxes(): readonly TourElement[] {
+      return [...new Set([...boxes].map((box) => box.element))]
+    },
+    // Changes with every registration and unregistration of a card.
     version(): number {
       return version
     },

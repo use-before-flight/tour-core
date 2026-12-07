@@ -1,5 +1,8 @@
 export const createTourRegistry = () => {
     const items = new Set();
+    // One entry a registration, so an element named twice stays a box until
+    // both have gone.
+    const boxes = new Set();
     const listeners = new Set();
     let version = 0;
     const changed = () => {
@@ -20,7 +23,22 @@ export const createTourRegistry = () => {
         items() {
             return [...items];
         },
-        // Changes with every registration and unregistration.
+        // A CLIPPING BOX: a view that cuts off whatever of its content lies
+        // outside it, such as a scroll view, for `clipSight`. Not a change
+        // listeners hear of: a box decides nothing until a conductor looks,
+        // and it looks on its timer while any card is unseen. Answers the way
+        // to unregister.
+        registerClipBox(element) {
+            const box = { element };
+            boxes.add(box);
+            return () => {
+                boxes.delete(box);
+            };
+        },
+        clipBoxes() {
+            return [...new Set([...boxes].map((box) => box.element))];
+        },
+        // Changes with every registration and unregistration of a card.
         version() {
             return version;
         },

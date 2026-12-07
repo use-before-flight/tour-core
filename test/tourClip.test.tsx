@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   clipSight,
   createTourRegistry,
@@ -8,11 +9,15 @@ import {
   readTourSeen,
   TourClipBox,
   TourRegistryProvider,
-  TourUnclipped,
   useTourItem,
   windowSight,
 } from '../src/index.js'
-import type { TourCardSpec, TourRect, TourRegistry } from '../src/index.js'
+import type {
+  TourCardSpec,
+  TourElement,
+  TourRect,
+  TourRegistry,
+} from '../src/index.js'
 
 // Rectangles are handed to the elements once drawn, because the suite's
 // DOM performs no layout.
@@ -29,6 +34,7 @@ const CARDS: Record<string, TourCardSpec> = {
   first: card('first'),
   second: card('second'),
   menu: card('menu'),
+  side: card('side'),
 }
 
 const SCREEN = { width: 1000, height: 800 }
@@ -44,11 +50,11 @@ const Control = ({ id }: { id: string }) => (
   <div ref={useTourItem(CARDS[id] ?? null)} data-testid={id} />
 )
 
-const drawn = (registry: TourRegistry, page: ReactNode) =>
+const drawn = (registry: TourRegistry | null, page: ReactNode) =>
   render(<TourRegistryProvider value={registry}>{page}</TourRegistryProvider>)
 
-const place = (container: HTMLElement, testId: string, rect: TourRect) => {
-  const el = container.querySelector(`[data-testid="${testId}"]`)
+const place = (testId: string, rect: TourRect) => {
+  const el = document.querySelector(`[data-testid="${testId}"]`)
   if (el === null) throw new Error(`nothing drawn as ${testId}`)
   el.getBoundingClientRect = () =>
     DOMRect.fromRect({
@@ -59,13 +65,16 @@ const place = (container: HTMLElement, testId: string, rect: TourRect) => {
     })
 }
 
-const due = (registry: TourRegistry, sight = clipSight(SCREEN)): string[] =>
+const due = (
+  registry: TourRegistry,
+  sight = clipSight(SCREEN, registry.clipBoxes())
+): string[] =>
   dueCards(registry.items(), readTourSeen({}), sight).map((d) => d.card.id)
 
 describe('a control inside the boxes the application names', () => {
   it('is out of sight where its box cuts it off, though inside the window', () => {
     const registry = createTourRegistry()
-    const { container } = drawn(
+    drawn(
       registry,
       <TourClipBox>
         {(ref) => (
@@ -76,16 +85,16 @@ describe('a control inside the boxes the application names', () => {
         )}
       </TourClipBox>
     )
-    place(container, 'list', LIST)
-    place(container, 'first', at(200))
-    place(container, 'second', at(650))
+    place('list', LIST)
+    place('first', at(200))
+    place('second', at(650))
     expect(due(registry)).toEqual(['first'])
     expect(due(registry, windowSight(SCREEN))).toEqual(['first', 'second'])
   })
 
-  it('is cut off by every box round it', () => {
+  it('is cut off by every box that holds it', () => {
     const registry = createTourRegistry()
-    const { container } = drawn(
+    drawn(
       registry,
       <TourClipBox>
         {(outer) => (
@@ -103,79 +112,120 @@ describe('a control inside the boxes the application names', () => {
         )}
       </TourClipBox>
     )
-    place(container, 'list', LIST)
-    place(container, 'inner', INNER)
+    place('list', LIST)
+    place('inner', INNER)
     // Inside the list, above the inner box.
-    place(container, 'above', at(450))
-    place(container, 'first', at(520))
+    place('above', at(450))
+    place('first', at(520))
     // Inside the inner box, below the list.
-    place(container, 'second', at(650))
+    place('second', at(650))
     expect(due(registry)).toEqual(['first'])
   })
 
-  it('is measured against no box when drawn unclipped, as a portal is', () => {
+  it('is cut off by a box its own component draws', () => {
+    const Settings = () => {
+      const syncRef = useTourItem(CARDS.second ?? null)
+      return (
+        <TourClipBox>
+          {(ref) => (
+            <div ref={ref} data-testid="list">
+              <div ref={syncRef} data-testid="second" />
+            </div>
+          )}
+        </TourClipBox>
+      )
+    }
     const registry = createTourRegistry()
-    const { container } = drawn(
-      registry,
-      <TourClipBox>
-        {(ref) => (
-          <div ref={ref} data-testid="list">
-            <TourUnclipped>
-              <Control id="menu" />
-            </TourUnclipped>
-          </div>
-        )}
-      </TourClipBox>
-    )
-    place(container, 'list', LIST)
-    place(container, 'menu', at(650))
-    expect(due(registry)).toEqual(['menu'])
-    expect(registry.items()[0]?.clip).toBeNull()
+    drawn(registry, <Settings />)
+    place('list', LIST)
+    place('second', at(650))
+    expect(due(registry)).toEqual([])
   })
 
-  it('registers with its innermost box, which knows the box round it', () => {
+  it('is not cut off by a box that does not hold it', () => {
     const registry = createTourRegistry()
     drawn(
       registry,
       <>
-        <Control id="menu" />
+        <Control id="side" />
         <TourClipBox>
-          {(outer) => (
-            <div ref={outer}>
-              <Control id="first" />
-              <TourClipBox>
-                {(inner) => (
-                  <div ref={inner}>
-                    <Control id="second" />
-                  </div>
-                )}
-              </TourClipBox>
-            </div>
-          )}
+          {(ref) => <div ref={ref} data-testid="list" />}
         </TourClipBox>
       </>
     )
-    const clipOf = (id: string) =>
-      registry.items().find((item) => item.card.id === id)?.clip
-    expect(clipOf('menu')).toBeNull()
-    expect(clipOf('first')?.outer).toBeNull()
-    expect(clipOf('second')?.outer).toBe(clipOf('first') ?? null)
+    place('list', LIST)
+    place('side', at(650))
+    expect(due(registry)).toEqual(['side'])
   })
 
-  it('is cut off by nothing while its box has no element', () => {
+  it('is not cut off when drawn through a portal outside the box', () => {
     const registry = createTourRegistry()
-    const { container } = drawn(
+    drawn(
       registry,
       <TourClipBox>
-        {() => (
-          <div>
-            <Control id="second" />
+        {(ref) => (
+          <div ref={ref} data-testid="list">
+            {createPortal(<Control id="menu" />, document.body)}
           </div>
         )}
       </TourClipBox>
     )
-    place(container, 'second', at(650))
-    expect(due(registry)).toEqual(['second'])
+    place('list', LIST)
+    place('menu', at(650))
+    expect(due(registry)).toEqual(['menu'])
+  })
+
+  it('is not asked after by a box that encloses what is in sight of it', () => {
+    const control: TourElement = {
+      getBoundingClientRect: () => at(200),
+      compareDocumentPosition: () => 0,
+    }
+    const box: TourElement = {
+      getBoundingClientRect: () => LIST,
+      compareDocumentPosition: () => {
+        throw new Error('asked whether it holds the control')
+      },
+    }
+    const registry = createTourRegistry()
+    registry.register({
+      card: card('first'),
+      element: control,
+      ring: 'element',
+    })
+    expect(due(registry, clipSight(SCREEN, [box]))).toEqual(['first'])
+  })
+})
+
+describe('a clipping box', () => {
+  it('is registered while it is drawn, and no longer', () => {
+    const registry = createTourRegistry()
+    const { container, unmount } = drawn(
+      registry,
+      <TourClipBox>{(ref) => <div ref={ref} />}</TourClipBox>
+    )
+    expect(registry.clipBoxes()).toHaveLength(1)
+    expect(registry.clipBoxes()[0] === container.firstElementChild).toBe(true)
+    unmount()
+    expect(registry.clipBoxes()).toEqual([])
+  })
+
+  it('is registered and unregistered through a ref that hands it on', () => {
+    const registry = createTourRegistry()
+    const { unmount } = drawn(
+      registry,
+      <TourClipBox>
+        {(ref) => (
+          <div
+            ref={(element) => {
+              ref(element)
+            }}
+          />
+        )}
+      </TourClipBox>
+    )
+    expect(registry.clipBoxes()).toHaveLength(1)
+    unmount()
+    expect(registry.clipBoxes()).toEqual([])
   })
 
   it('stays registered once however often it is drawn again', () => {
@@ -194,6 +244,30 @@ describe('a control inside the boxes the application names', () => {
     const { rerender } = render(page())
     const version = registry.version()
     rerender(page())
+    expect(registry.clipBoxes()).toHaveLength(1)
     expect(registry.version()).toBe(version)
+  })
+
+  it('stays a box while any of the boxes naming its element is drawn', () => {
+    const registry = createTourRegistry()
+    const element: TourElement = {
+      getBoundingClientRect: () => LIST,
+      compareDocumentPosition: () => 0,
+    }
+    const first = registry.registerClipBox(element)
+    const second = registry.registerClipBox(element)
+    expect(registry.clipBoxes()).toEqual([element])
+    first()
+    expect(registry.clipBoxes()).toEqual([element])
+    second()
+    expect(registry.clipBoxes()).toEqual([])
+  })
+
+  it('does nothing with no registry above it', () => {
+    const { container } = drawn(
+      null,
+      <TourClipBox>{(ref) => <div ref={ref}>list</div>}</TourClipBox>
+    )
+    expect(container.textContent).toBe('list')
   })
 })

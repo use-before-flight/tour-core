@@ -3,6 +3,8 @@ import type { TourCardSpec } from './tourSpec.js';
 export declare const TourRegistryProvider: import("react").Provider<{
     register(item: import("./tourRegistry.js").TourItem): () => void;
     items(): readonly import("./tourRegistry.js").TourItem[];
+    registerClipBox(element: TourElement): () => void;
+    clipBoxes(): readonly TourElement[];
     version(): number;
     subscribe(listener: () => void): () => void;
 } | null>;

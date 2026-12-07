@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, } from 'react';
-import { useTourClip } from './tourClip.js';
 // THE REGISTRY OF THE PAGE, handed down to every control that declares a
 // card. A context reaches into portals, so a control drawn in a menu's
 // panel registers as one drawn in place does.
@@ -17,12 +16,8 @@ export const useTourRegistry = () => useContext(TourRegistryContext);
 // `ring` says what the card rings when it is not the element: nothing, or
 // what a function measures. The element still gives the card its place
 // in page order. The latest function is the one called.
-//
-// The card registers with the innermost clipping box round the control,
-// for a measure of sight that uses them.
 export const useTourItem = (card, ring = undefined) => {
     const registry = useContext(TourRegistryContext);
-    const clip = useTourClip();
     const measure = useRef(ring);
     useLayoutEffect(() => {
         measure.current = ring;
@@ -41,7 +36,6 @@ export const useTourItem = (card, ring = undefined) => {
                     return typeof latest === 'function' ? latest() : null;
                 }
                 : kind,
-            clip,
         });
-    }, [registry, card, kind, clip]);
+    }, [registry, card, kind]);
 };
