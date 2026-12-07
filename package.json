@@ -1,6 +1,6 @@
 {
   "name": "tour-core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A tour of an application's own controls, for React and React Native: each control declares its card, and the tour is whichever unseen cards are drawn, in page order.",
   "license": "UNLICENSED",
   "type": "module",
