@@ -71,21 +71,8 @@ export const TourUnclipped = ({ children }: TourUnclippedProps): ReactElement =>
 // nothing drawn over a control, so it suits an application where nothing
 // is, outside the dialogs a tour waits out. A box whose element is not
 // drawn yet cuts off nothing.
-//
-// MAKE ONE FOR EACH LOOK. A long list's rows share one box, so each box
-// is measured once, the first time a control inside it is, and kept for
-// the measure's life; a measure kept from an earlier look would cut
-// controls off where their boxes were then.
 export const clipSight = (screen: TourScreen): TourSight => {
   const inWindow = windowSight(screen)
-  const boxes = new Map<TourClip, TourRect | null>()
-  const measured = (clip: TourClip): TourRect | null => {
-    const known = boxes.get(clip)
-    if (known !== undefined) return known
-    const box = clip.rect()
-    boxes.set(clip, box)
-    return box
-  }
   return (item, rect) => {
     let part = inWindow(item, rect)
     for (
@@ -93,7 +80,7 @@ export const clipSight = (screen: TourScreen): TourSight => {
       clip !== null && part !== null;
       clip = clip.outer
     ) {
-      const box = measured(clip)
+      const box = clip.rect()
       if (box !== null) part = overlap(part, box)
     }
     return part

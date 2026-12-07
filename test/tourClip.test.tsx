@@ -83,45 +83,6 @@ describe('a control inside the boxes the application names', () => {
     expect(due(registry, windowSight(SCREEN))).toEqual(['first', 'second'])
   })
 
-  it('has its box measured once a look, however many controls it holds', () => {
-    const registry = createTourRegistry()
-    const { container } = drawn(
-      registry,
-      <TourClipBox>
-        {(ref) => (
-          <div ref={ref} data-testid="list">
-            <Control id="first" />
-            <Control id="second" />
-            <Control id="above" />
-          </div>
-        )}
-      </TourClipBox>
-    )
-    const list = container.querySelector('[data-testid="list"]')
-    if (list === null) throw new Error('nothing drawn as list')
-    let listTop = LIST.top
-    let measures = 0
-    list.getBoundingClientRect = () => {
-      measures += 1
-      return DOMRect.fromRect({
-        x: LIST.left,
-        y: listTop,
-        width: LIST.width,
-        height: LIST.height,
-      })
-    }
-    place(container, 'first', at(200))
-    place(container, 'second', at(300))
-    place(container, 'above', at(400))
-    expect(due(registry)).toEqual(['first', 'second', 'above'])
-    expect(measures).toBe(1)
-
-    // The list moves down, so the first two rows are above its top.
-    listTop = 350
-    expect(due(registry)).toEqual(['above'])
-    expect(measures).toBe(2)
-  })
-
   it('is cut off by every box round it', () => {
     const registry = createTourRegistry()
     const { container } = drawn(
