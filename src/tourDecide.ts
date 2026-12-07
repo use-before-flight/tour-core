@@ -6,10 +6,11 @@ import type { TourCardSpec } from './tourSpec.js'
 // it, and it is worked out again at every Next, so a control drawn in the
 // meantime joins it and one that has gone leaves it.
 //
-//   - look: something on the page or in the record changed. With no card
+//   - look: the conductor looked again, on its timer or because
+//     something on the page or in the record changed. With no card
 //     showing, the first due card shows. A card showing stays, and the
-//     progress with it, unless its own control has gone: then it is
-//     withdrawn, unmarked, and the next due card shows.
+//     progress with it, unless its own control has gone or gone out of
+//     sight: then it is withdrawn, unmarked, and the next due card shows.
 //   - next: the card showing is marked seen and the first card still due
 //     shows, or the tour ends.
 //   - skip: every due card is marked seen, the one showing included, and

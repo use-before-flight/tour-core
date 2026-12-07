@@ -1,12 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import {
+  anyUnseen,
   createTourRegistry,
   dueCards,
   isNewcomer,
   readTourSeen,
   showingRect,
+  windowSight,
 } from '../src/index.js'
-import type { TourCardSpec, TourRect, TourRing } from '../src/index.js'
+import type {
+  TourCardSpec,
+  TourItem,
+  TourRect,
+  TourRing,
+  TourSight,
+} from '../src/index.js'
 
 // Page order is the DOM's own; the rectangles are handed in, because the
 // suite's DOM performs no layout.
@@ -18,6 +26,9 @@ const card = (id: string, over: Partial<TourCardSpec> = {}): TourCardSpec => ({
   body: `About ${id}.`,
   ...over,
 })
+
+const SCREEN = { width: 1000, height: 800 }
+const IN_WINDOW = windowSight(SCREEN)
 
 const SIZED: TourRect = { left: 10, top: 20, width: 30, height: 40 }
 const NO_SIZE: TourRect = { left: 0, top: 0, width: 0, height: 0 }
@@ -55,10 +66,22 @@ const add = (
   spec: TourCardSpec,
   el: HTMLElement,
   ring: TourRing = 'element'
-) => reg.register({ card: spec, element: el, ring })
+) => reg.register({ card: spec, element: el, ring, clip: null })
 
-const ids = (reg: ReturnType<typeof registry>, raw: unknown = {}) =>
-  dueCards(reg.items(), readTourSeen(raw)).map((due) => due.card.id)
+const ids = (
+  reg: ReturnType<typeof registry>,
+  raw: unknown = {},
+  sight: TourSight = IN_WINDOW
+) => dueCards(reg.items(), readTourSeen(raw), sight).map((due) => due.card.id)
+
+// A control of the given size whose top edge is `inSight` points above
+// the window's foot.
+const atFoot = (inSight: number, size = 100): TourRect => ({
+  left: 10,
+  top: SCREEN.height - inSight,
+  width: size,
+  height: size,
+})
 
 describe('which cards are due, in what order', () => {
   it('orders them as the page draws their elements, an element before what it holds', () => {
@@ -92,25 +115,17 @@ describe('which cards are due, in what order', () => {
     expect(ids(reg, { search: 1 })).toEqual([])
   })
 
-  it('counts a control drawn at some size, on the screen or off it', () => {
-    const reg = registry()
-    add(reg, card('hidden'), element(NO_SIZE))
-    add(
-      reg,
-      card('off-screen'),
-      element({ left: 5000, top: 0, width: 10, height: 10 })
-    )
-    add(reg, card('line'), element({ left: 0, top: 0, width: 0, height: 4 }))
-    expect(ids(reg)).toEqual(['off-screen', 'line'])
-  })
-
-  it('rings what a function measures, and counts it drawn only while it measures something', () => {
+  it('rings what a function measures, and counts it only while it measures something in sight', () => {
     const reg = registry()
     let measured: TourRect | null = null
     add(reg, card('badge'), element(NO_SIZE), () => measured)
     expect(ids(reg)).toEqual([])
+    measured = { ...SIZED, left: 5000 }
+    expect(ids(reg)).toEqual([])
     measured = SIZED
-    expect(dueCards(reg.items(), readTourSeen({}))[0]?.rect).toEqual(SIZED)
+    expect(dueCards(reg.items(), readTourSeen({}), IN_WINDOW)[0]?.rect).toEqual(
+      SIZED
+    )
   })
 
   it('declares one card for a control drawn twice, placed by the first in the page', () => {
@@ -119,22 +134,154 @@ describe('which cards are due, in what order', () => {
     const second = element({ ...SIZED, left: 2 })
     add(reg, card('search'), second)
     add(reg, card('search'), first)
-    const due = dueCards(reg.items(), readTourSeen({}))
+    const due = dueCards(reg.items(), readTourSeen({}), IN_WINDOW)
     expect(due.map((d) => d.card.id)).toEqual(['search'])
     expect(due[0]?.rect?.left).toBe(1)
-    expect(showingRect(reg.items(), 'search')?.left).toBe(1)
+    expect(showingRect(reg.items(), 'search', IN_WINDOW)?.left).toBe(1)
   })
 
   it('says when a showing card has gone with its control', () => {
     const reg = registry()
     const unregister = add(reg, card('search'), element(SIZED))
     add(reg, card('welcome'), element(NO_SIZE), 'nothing')
-    expect(showingRect(reg.items(), 'search')).toEqual(
+    expect(showingRect(reg.items(), 'search', IN_WINDOW)).toEqual(
       expect.objectContaining({ left: 10 })
     )
-    expect(showingRect(reg.items(), 'welcome')).toBeNull()
+    expect(showingRect(reg.items(), 'welcome', IN_WINDOW)).toBeNull()
     unregister()
-    expect(showingRect(reg.items(), 'search')).toBeUndefined()
+    expect(showingRect(reg.items(), 'search', IN_WINDOW)).toBeUndefined()
+  })
+})
+
+describe('a card is due only while its control is in sight', () => {
+  it('leaves out a control outside the window, or with no size', () => {
+    const reg = registry()
+    add(reg, card('beyond'), element({ ...SIZED, left: 5000 }))
+    add(reg, card('above'), element({ ...SIZED, top: -500 }))
+    add(reg, card('hidden'), element(NO_SIZE))
+    expect(ids(reg)).toEqual([])
+  })
+
+  it('needs 44 points of a control across and down', () => {
+    const reg = registry()
+    add(reg, card('tall'), element(atFoot(43)))
+    expect(ids(reg)).toEqual([])
+
+    const more = registry()
+    add(more, card('tall'), element(atFoot(44)))
+    expect(ids(more)).toEqual(['tall'])
+  })
+
+  it('needs all of a control smaller than 44 points', () => {
+    const reg = registry()
+    add(reg, card('star'), element(atFoot(23, 24)))
+    expect(ids(reg)).toEqual([])
+
+    const whole = registry()
+    add(whole, card('star'), element(atFoot(24, 24)))
+    expect(ids(whole)).toEqual(['star'])
+  })
+
+  // Its part in sight measures 24.299999999999997 across and down.
+  it('counts a control wholly in sight whose part measures a hair short of it', () => {
+    const reg = registry()
+    add(
+      reg,
+      card('star'),
+      element({ left: 8, top: 8, width: 24.3, height: 24.3 })
+    )
+    expect(ids(reg)).toEqual(['star'])
+  })
+
+  it("follows the application's own measure of sight", () => {
+    const reg = registry()
+    add(reg, card('covered'), element({ ...SIZED, top: 300 }))
+    expect(ids(reg, {}, () => null)).toEqual([])
+    expect(ids(reg)).toEqual(['covered'])
+  })
+
+  it('hands the measure the item and the whole of what it rings', () => {
+    const reg = registry()
+    const el = element(SIZED)
+    add(reg, card('search'), el)
+    const asked: { item: TourItem; rect: TourRect }[] = []
+    ids(reg, {}, (item, rect) => {
+      asked.push({ item, rect })
+      return rect
+    })
+    expect(asked).toHaveLength(1)
+    expect(asked[0]?.item.element === el).toBe(true)
+    expect(asked[0]?.rect).toEqual(expect.objectContaining(SIZED))
+  })
+
+  it('counts a card that rings nothing for as long as it is registered', () => {
+    const reg = registry()
+    add(reg, card('welcome'), element(NO_SIZE), 'nothing')
+    expect(ids(reg, {}, () => null)).toEqual(['welcome'])
+  })
+
+  it('rings the whole control, even where part of it is out of sight', () => {
+    const reg = registry()
+    const panel: TourRect = { left: 0, top: 600, width: 300, height: 1236 }
+    add(reg, card('filters'), element(panel))
+    const [due] = dueCards(reg.items(), readTourSeen({}), IN_WINDOW)
+    expect(due?.rect).toEqual(expect.objectContaining(panel))
+    expect(showingRect(reg.items(), 'filters', IN_WINDOW)).toEqual(
+      expect.objectContaining(panel)
+    )
+  })
+
+  it('places a card drawn twice by the first in the page that is in sight', () => {
+    const reg = registry()
+    const first = element({ ...SIZED, top: -200 })
+    const second = element({ ...SIZED, top: 300 })
+    add(reg, card('favourite'), second)
+    add(reg, card('favourite'), first)
+    const due = dueCards(reg.items(), readTourSeen({}), IN_WINDOW)
+    expect(due.map((d) => d.rect?.top)).toEqual([300])
+    expect(showingRect(reg.items(), 'favourite', IN_WINDOW)?.top).toBe(300)
+  })
+
+  it('says when a showing card has gone out of sight', () => {
+    const reg = registry()
+    let rect = SIZED
+    const el = element(SIZED)
+    el.getBoundingClientRect = () => domRect(rect)
+    add(reg, card('sync'), el)
+    expect(showingRect(reg.items(), 'sync', IN_WINDOW)).toEqual(
+      expect.objectContaining(SIZED)
+    )
+    rect = { ...SIZED, top: 900 }
+    expect(showingRect(reg.items(), 'sync', IN_WINDOW)).toBeUndefined()
+  })
+
+  it('puts in page order only the controls in sight', () => {
+    const reg = registry()
+    for (const top of [900, 1000, 1100]) {
+      const row = element({ ...SIZED, top })
+      row.compareDocumentPosition = () => {
+        throw new Error('a row out of sight was put in order')
+      }
+      add(reg, card('favourite'), row)
+    }
+    add(reg, card('search'), element(SIZED))
+    add(reg, card('save'), element(SIZED))
+    expect(ids(reg)).toEqual(['search', 'save'])
+  })
+})
+
+describe('whether any registered card is unseen', () => {
+  it('is while one is unseen and its condition holds, in sight or not', () => {
+    const reg = registry()
+    add(reg, card('sync'), element({ ...SIZED, top: 900 }))
+    add(reg, card('welcome', { when: isNewcomer }), element(SIZED), 'nothing')
+    expect(anyUnseen(reg.items(), readTourSeen({}))).toBe(true)
+    expect(anyUnseen(reg.items(), readTourSeen({ welcome: 1 }))).toBe(true)
+    expect(anyUnseen(reg.items(), readTourSeen({ sync: 1 }))).toBe(false)
+  })
+
+  it('is not with nothing registered', () => {
+    expect(anyUnseen([], readTourSeen({}))).toBe(false)
   })
 })
 

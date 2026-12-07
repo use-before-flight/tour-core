@@ -1,0 +1,56 @@
+import type { TourItem, TourRect } from './tourRegistry.js'
+
+// WHAT THE USER CAN SEE OF A CONTROL. A control's own rectangle cannot
+// say: it may lie beyond the window's edge, be cut off by a box round it,
+// be covered by something drawn over it, or be transparent, and what an
+// application can measure of these depends on its platform. A browser can
+// say what is drawn on top at a point; React Native can measure a view
+// and nothing drawn over it. So the application hands in its MEASURE OF
+// SIGHT: given a registered item and the rectangle its card rings, the
+// part of that rectangle the user can see, or null for none.
+//
+// The part in sight decides only whether the card is due. The card still
+// rings the whole rectangle, so a ring may run past the window's edge.
+export type TourSight = (item: TourItem, rect: TourRect) => TourRect | null
+
+// How much of a control must be in sight, in points (CSS pixels on the
+// web), across and down: the smallest touch target Apple recommends. A
+// sliver along the window's edge is not enough to start a card whose
+// ring the user cannot see.
+export const TOUR_IN_SIGHT = 44
+
+// What finding a part by taking one edge from another can lose: a
+// control wholly in sight must not fall short of its own size by a
+// rounding error.
+const ROUNDING = 0.01
+
+// IN SIGHT: at least 44 points of it across and 44 down, or all of it in
+// a direction where it is smaller. A control with neither width nor
+// height (a browser's element that is not displayed) is never in sight.
+export const isInSight = (rect: TourRect, part: TourRect | null): boolean =>
+  part !== null &&
+  (rect.width > 0 || rect.height > 0) &&
+  part.width + ROUNDING >= Math.min(TOUR_IN_SIGHT, rect.width) &&
+  part.height + ROUNDING >= Math.min(TOUR_IN_SIGHT, rect.height)
+
+// Where two rectangles overlap; null when they do not touch.
+export const overlap = (a: TourRect, b: TourRect): TourRect | null => {
+  const left = Math.max(a.left, b.left)
+  const top = Math.max(a.top, b.top)
+  const right = Math.min(a.left + a.width, b.left + b.width)
+  const bottom = Math.min(a.top + a.height, b.top + b.height)
+  if (right < left || bottom < top) return null
+  return { left, top, width: right - left, height: bottom - top }
+}
+
+// The window's size: the whole screen, unless the application has a
+// window of its own on it.
+export type TourScreen = { readonly width: number; readonly height: number }
+
+// THE PART INSIDE THE WINDOW, the simplest measure: for an application
+// where nothing but the window's edge hides a control, and the start of
+// one that measures more.
+export const windowSight =
+  (screen: TourScreen): TourSight =>
+  (_item, rect) =>
+    overlap(rect, { left: 0, top: 0, ...screen })

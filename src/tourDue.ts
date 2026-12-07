@@ -1,12 +1,15 @@
 import { isUnseen } from './tourRecord.js'
 import type { TourSeen } from './tourRecord.js'
 import type { TourElement, TourItem, TourRect } from './tourRegistry.js'
+import { isInSight } from './tourSight.js'
+import type { TourSight } from './tourSight.js'
 import type { TourCardSpec } from './tourSpec.js'
 
-// WHICH CARDS ARE DUE, AND IN WHAT ORDER. Due: unseen, drawn, and its
-// condition, if it has one, holds. In page order: the order the page
-// draws its elements, an element before everything inside it, so no card
-// states a position.
+// WHICH CARDS ARE DUE, AND IN WHAT ORDER. Due: unseen, its condition, if
+// it has one, holds, and its control is in sight, by the application's
+// measure of sight. In page order: the order the page draws its
+// elements, an element before everything inside it, so no card states a
+// position.
 
 // The bit `compareDocumentPosition` sets when the other element comes
 // after this one, whether inside it or past its end. The same in a
@@ -21,12 +24,20 @@ export const ringRect = (item: TourItem): TourRect | null => {
   return item.ring()
 }
 
-// DRAWN: on the page now, at some size, though not necessarily on the
-// screen (a panel sliding in from beyond the edge counts). A card that
-// rings nothing is drawn for as long as it is registered.
-const isDrawn = (item: TourItem, rect: TourRect | null): boolean =>
-  item.ring === 'nothing' ||
-  (rect !== null && (rect.width > 0 || rect.height > 0))
+const isWanted = (card: TourCardSpec, seen: TourSeen): boolean =>
+  isUnseen(card, seen) && (card.when === undefined || card.when(seen))
+
+type Sighted = { readonly item: TourItem; readonly rect: TourRect | null }
+
+// The whole rectangle an item rings while it is in sight, null while it
+// rings nothing (which has no part to see, so counts as in sight for as
+// long as it is registered), and undefined while it is out of sight.
+const sighted = (item: TourItem, sight: TourSight): Sighted | undefined => {
+  if (item.ring === 'nothing') return { item, rect: null }
+  const rect = ringRect(item)
+  if (rect === null || !isInSight(rect, sight(item, rect))) return undefined
+  return { item, rect }
+}
 
 const pageOrder = (a: TourElement, b: TourElement): number => {
   if (a === b) return 0
@@ -35,29 +46,30 @@ const pageOrder = (a: TourElement, b: TourElement): number => {
 
 export type DueCard = {
   readonly card: TourCardSpec
-  // What it rings now: null for nothing.
+  // The whole of what it rings, even where part of it is out of sight:
+  // null for nothing.
   readonly rect: TourRect | null
 }
 
 // THE DUE CARDS, in page order, one for each id: a control drawn twice
 // declares one card, placed and ringed by whichever of its registrations
-// comes first in the page.
+// in sight comes first in the page. Only those in sight are ordered, so a
+// long list's rows out of sight cost a measure each and no comparisons.
 export const dueCards = (
   items: readonly TourItem[],
-  seen: TourSeen
+  seen: TourSeen,
+  sight: TourSight
 ): DueCard[] => {
-  const drawn: { item: TourItem; rect: TourRect | null }[] = []
+  const inSight: Sighted[] = []
   for (const item of items) {
-    const { card } = item
-    if (!isUnseen(card, seen)) continue
-    if (card.when !== undefined && !card.when(seen)) continue
-    const rect = ringRect(item)
-    if (isDrawn(item, rect)) drawn.push({ item, rect })
+    if (!isWanted(item.card, seen)) continue
+    const found = sighted(item, sight)
+    if (found !== undefined) inSight.push(found)
   }
-  drawn.sort((a, b) => pageOrder(a.item.element, b.item.element))
+  inSight.sort((a, b) => pageOrder(a.item.element, b.item.element))
   const ids = new Set<string>()
   const due: DueCard[] = []
-  for (const { item, rect } of drawn) {
+  for (const { item, rect } of inSight) {
     if (ids.has(item.card.id)) continue
     ids.add(item.card.id)
     due.push({ card: item.card, rect })
@@ -65,20 +77,30 @@ export const dueCards = (
   return due
 }
 
-// WHAT A SHOWING CARD RINGS NOW, by its id: null when it rings nothing,
-// and undefined when none of its registrations is drawn, so the card has
-// gone with its control.
+// WHAT A SHOWING CARD RINGS NOW, by its id: the whole rectangle; null
+// when it rings nothing; and undefined when none of its registrations is
+// in sight, so the card has gone with its control, or out of sight.
 export const showingRect = (
   items: readonly TourItem[],
-  id: string
+  id: string,
+  sight: TourSight
 ): TourRect | null | undefined => {
-  let first: { item: TourItem; rect: TourRect | null } | undefined
+  let first: Sighted | undefined
   for (const item of items) {
     if (item.card.id !== id) continue
-    const rect = ringRect(item)
-    if (!isDrawn(item, rect)) continue
+    const found = sighted(item, sight)
+    if (found === undefined) continue
     if (first === undefined || pageOrder(item.element, first.item.element) < 0)
-      first = { item, rect }
+      first = found
   }
   return first === undefined ? undefined : first.rect
 }
+
+// WHETHER ANY CARD REGISTERED IS UNSEEN and its condition holds, in sight
+// or not: while one is, a conductor keeps looking, because its control
+// may come into sight without anything registering or the record
+// changing.
+export const anyUnseen = (
+  items: readonly TourItem[],
+  seen: TourSeen
+): boolean => items.some(({ card }) => isWanted(card, seen))

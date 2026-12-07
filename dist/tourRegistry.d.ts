@@ -10,10 +10,15 @@ export interface TourElement {
     compareDocumentPosition(other: object): number;
 }
 export type TourRing = 'element' | 'nothing' | (() => TourRect | null);
+export type TourClip = {
+    readonly rect: () => TourRect | null;
+    readonly outer: TourClip | null;
+};
 export type TourItem = {
     readonly card: TourCardSpec;
     readonly element: TourElement;
     readonly ring: TourRing;
+    readonly clip: TourClip | null;
 };
 export declare const createTourRegistry: () => {
     register(item: TourItem): () => void;

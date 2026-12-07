@@ -1,8 +1,8 @@
 # tour-core
 
-A tour of an application's own controls, for React and React Native. Each control declares the card that explains it, beside itself, and registers it as it is drawn. The tour is whichever cards the user has not seen whose controls are on the page, in the order the page draws them, worked out again at every Next. There is no tour to declare, no list of steps, and no position for any card.
+A tour of an application's own controls, for React and React Native. Each control declares the card that explains it, beside itself, and registers it as it is drawn. The tour is whichever cards the user has not seen whose controls are in sight, in the order the page draws them, worked out again at every Next. There is no tour to declare, no list of steps, and no position for any card.
 
-It draws nothing. It holds the cards, says which are due and in what order, decides what the tour does next, and says where a card goes. The application draws the card and the highlight its own way (HTML and CSS, or React Native views), keeps the record wherever it keeps a user's settings, and decides what else stands still while a card shows.
+It draws nothing. It holds the cards, says which are due and in what order, decides what the tour does next, and says where a card goes. The application draws the card and the highlight its own way (HTML and CSS, or React Native views), keeps the record wherever it keeps a user's settings, measures what the user can see of a control, and decides what else stands still while a card shows.
 
 React is the one thing it imports.
 
@@ -12,7 +12,7 @@ From this repository, at a version's tag:
 
 ```json
 "dependencies": {
-  "tour-core": "github:<owner>/tour-core#v1.1.0"
+  "tour-core": "github:<owner>/tour-core#v2.0.0"
 }
 ```
 
@@ -23,9 +23,14 @@ The built files are committed, so nothing is built on install.
 - **Card**: an id, a revision, a title and words, and optionally a condition on the record, and whether it is interactable. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
 - **Interactable**: a card whose control the user may use while the card shows. The application lets presses inside the ring through to the control and holds everything else still, as for any card. Using the control is never a step of the tour: Next moves on whether the user has used it or not.
 - **Record**: for each card seen, the revision seen. One mark, whether the user read the card or skipped past it.
-- **Drawn**: registered, with a rectangle of some size, on the screen or not. A card that rings nothing is drawn while it is registered.
-- **Due**: unseen, drawn, and its condition holds.
+- **Point**: the unit React Native measures in; a CSS pixel on the web.
+- **Measure of sight**: a function the application hands in that answers the part of a control the user can see, or `null` for none. See "Measuring what is in sight" below.
+- **In sight**: at least 44 points of the control can be seen across and 44 down (`TOUR_IN_SIGHT`), or all of it in a direction where it is smaller than that, by the application's measure of sight. A sliver at the window's edge is not enough. A control with no size is never in sight; a card that rings nothing is in sight while it is registered.
+- **Due**: unseen, in sight, and its condition holds.
+- **Ring**: what a card rings is always the whole control, even where part of it is out of sight. What is in sight decides only whether the card is due.
 - **Page order**: the order the page draws the cards' elements, an element before everything inside it. A browser's element and React Native's (0.82 onwards) both say it, through `compareDocumentPosition`.
+- **Look**: the application measuring the registered controls and deciding whether a card should show.
+- **Still**: the first due card has rung the same rectangle, to the nearest point, for a fifth of a second (`TOUR_STILL_MS`).
 - **Tour**: the cards shown one after another, from the first due card until none is due.
 
 ## Use
@@ -57,24 +62,56 @@ const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 
 `useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows.
 
-Decide what shows, from the registry and the record, whenever either changes, and at once when Next or Skip is pressed:
+Look at the page and decide what shows. A control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged, so look on a timer, every `TOUR_LOOK_MS` (a tenth of a second), while no card shows and `anyUnseen` says a registered card is unseen; and show the first due card only once it is still, so no card appears while the page is moving:
 
 ```ts
-import { cardsSeen, decideTour, dueCards } from 'tour-core'
+import {
+  anyUnseen,
+  createTourStillness,
+  decideTour,
+  dueCards,
+  TOUR_LOOK_MS,
+} from 'tour-core'
 
-const due = dueCards(registry.items(), seen).map(({ card }) => card)
-const decision = decideTour(showing, due, 'next') // or 'look', or 'skip'
-// decision.kind: 'stay' | 'show' (decision.showing) | 'end'
-// decision.marks: the cards to mark seen, cardsSeen(decision.marks)
+const isStill = createTourStillness() // one for the conductor's lifetime
+
+// Every TOUR_LOOK_MS while no card shows and anyUnseen(registry.items(), seen):
+const found = dueCards(registry.items(), seen, sight)
+if (isStill(found, performance.now())) {
+  const due = found.map(({ card }) => card)
+  const decision = decideTour(null, due, 'look')
+  // decision.kind: 'stay' | 'show' (decision.showing) | 'end'
+  // decision.marks: the cards to mark seen, cardsSeen(decision.marks)
+}
 ```
 
-While a card shows, `showingRect(registry.items(), id)` says what it rings now (`null` for nothing, `undefined` when its control has gone), `tourProgress` and `isLastCard` what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+When Next or Skip is pressed, decide at once, without waiting for stillness: the card holds the page still, so nothing moves. `decideTour(showing, due, 'next')` or `'skip'`.
+
+While a card shows, `showingRect(registry.items(), id, sight)` says what it rings now (`null` for nothing; `undefined` when its control has gone or gone out of sight, so the application looks again with the card showing, which withdraws it), `tourProgress` and `isLastCard` what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 
 Hold every card to the rules a compiler cannot check, in a test of the application's own:
 
 ```ts
 expect(tourCardFaults(ALL_CARDS)).toEqual([])
 ```
+
+## Measuring what is in sight
+
+A control's own rectangle cannot say whether the user can see it. It may lie beyond the window's edge, be cut off by a box round it (a scroll view, or any box that cuts off what overflows it), be covered by something drawn over it, or be transparent. What an application can measure of these depends on its platform, so the application hands `dueCards` and `showingRect` its measure of sight, a `TourSight`: given a registered item and the whole rectangle its card rings, the part the user can see, or `null`.
+
+- **`windowSight(screen)`**: the part inside the window, `screen` being the window's `{ width, height }`. For an application where nothing but the window's edge hides a control.
+- **`clipSight(screen)`**: the part inside the window and every clipping box the application names round the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application where nothing is, outside the dialogs it waits out.
+- **An application's own**: a web page can ask the browser what is drawn on top at points across the control (`document.elementsFromPoint`), which sees covering and clipping alike with nothing named. It must pass over the tour's own layer, which is on top while a card shows. The measure is handed the item, so it can tell a card that rings what a function measures, which has no element of its own to find.
+
+For `clipSight`, wrap each clipping box that holds a control with a card, and put the ref it hands you on the box's own element:
+
+```tsx
+import { TourClipBox } from 'tour-core'
+
+;<TourClipBox>{(ref) => <ScrollView ref={ref}>{rows}</ScrollView>}</TourClipBox>
+```
+
+Boxes nest: a control is measured against every box round it. A box whose element is not drawn cuts off nothing. Content drawn through a portal outside its box's element, though inside the box in React (a menu's panel, say), goes in a `TourUnclipped`, or it is measured against a box that does not hold it.
 
 ## Working on it
 

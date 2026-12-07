@@ -1,8 +1,9 @@
 import type { TourCardSpec } from './tourSpec.js'
 
 // THE CARDS ON THE PAGE NOW: each control that is drawn registers the
-// card that explains it, with its element, and unregisters as it goes.
-// Kept outside any store, because it holds elements.
+// card that explains it, with its element and the clipping box round it,
+// and unregisters as it goes. Kept outside any store, because it holds
+// elements.
 
 export type TourRect = {
   readonly left: number
@@ -27,11 +28,23 @@ export interface TourElement {
 // that has no element of its own, such as a part of a drawing.
 export type TourRing = 'element' | 'nothing' | (() => TourRect | null)
 
+// A CLIPPING BOX round a control: a view that cuts off whatever of its
+// content lies outside it, such as a scroll view. `rect` measures the
+// part of the screen it shows, or answers null while its element is not
+// drawn; `outer` is the box round it.
+export type TourClip = {
+  readonly rect: () => TourRect | null
+  readonly outer: TourClip | null
+}
+
 export type TourItem = {
   readonly card: TourCardSpec
   // The card's place in page order, and what it rings by default.
   readonly element: TourElement
   readonly ring: TourRing
+  // The innermost clipping box the application named round the element,
+  // for a measure of sight that uses them; null for none.
+  readonly clip: TourClip | null
 }
 
 export const createTourRegistry = () => {
