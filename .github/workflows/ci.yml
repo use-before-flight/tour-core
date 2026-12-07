@@ -25,9 +25,14 @@ jobs:
       - run: bun run check
 
   tag:
-    # A version is tagged once, when it first reaches main.
+    # A version is tagged once, when it first reaches main. Starting the
+    # workflow by hand on main tags a version no push tagged, so a tag
+    # missed while CI could not run is made without a commit to carry it;
+    # a version already tagged is left as it is.
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: write
