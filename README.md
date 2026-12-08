@@ -32,6 +32,7 @@ The built files are committed, so nothing is built on install.
 - **Look**: the application measuring the registered controls and deciding whether a card should show.
 - **Still**: the first due card has rung the same rectangle, to within a point, for a fifth of a second (`TOUR_STILL_MS`), at looks no further apart than that. A control that never stands still, such as one that pulses for good, holds back every card after it in page order, because a card shown on it would ring a moving target and the control could pass over another card's. Once it has kept moving for five seconds (`TOUR_RESTLESS_MS`), stillness warns in the console, once, naming its card, so a developer can see why no card shows.
 - **Tour**: the cards shown one after another, from the first due card until none is due.
+- **Withdrawn**: a card showing that is no longer due, because its control has gone or gone out of sight or the record marks it seen, is taken down unmarked. If another card is due, the tour is between cards, its progress kept, and the next card shows once it is still; if none is, the tour ends.
 
 ## Use
 
@@ -62,34 +63,48 @@ const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 
 `useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows.
 
-Look at the page and decide what shows. A control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged, so look on a timer, every `TOUR_LOOK_MS` (a tenth of a second), while no card shows and `anyUnseen` says a registered card is unseen; and show the first due card only once it is still, so no card appears while the page is moving:
+Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
+
+- **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and either the tour is between cards or `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
+- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and stand still while it waited. Stillness starts again by itself when looking resumes.
+- **When to decide**: at once while a card shows, so a card no longer due is withdrawn as soon as it is not. With no card showing, only once the first due card is still, so no card appears while the page is moving; or once nothing is due, which ends a tour between cards. A withdrawn card's control left sight because something moved, and the next card's control is likely moving with it.
 
 ```ts
 import {
   anyUnseen,
+  cardsSeen,
   clipSight,
   createTourStillness,
   decideTour,
   dueCards,
   TOUR_LOOK_MS,
 } from 'tour-core'
+import type { TourBetween, TourShowing, TourSight } from 'tour-core'
 
 const isStill = createTourStillness() // one for the conductor's lifetime
+let tour: TourShowing | TourBetween | null = null
 
-// Every TOUR_LOOK_MS while no card shows and anyUnseen(registry.items(), seen):
-const sight = clipSight(windowSize, registry.clipBoxes()) // or another measure
-const found = dueCards(registry.items(), seen, sight)
-if (isStill(found, performance.now())) {
-  const due = found.map(({ card }) => card)
-  const decision = decideTour(null, due, 'look')
-  // decision.kind: 'stay' | 'show' (decision.showing) | 'end'
-  // decision.marks: the cards to mark seen, cardsSeen(decision.marks)
+const look = (sight: TourSight) => {
+  const found = dueCards(registry.items(), seen, sight)
+  const still = isStill(found, performance.now()) // at every look
+  const showing = tour !== null && 'card' in tour
+  if (!showing && !still && found.length > 0) return
+  const decision = decideTour(
+    tour,
+    found.map(({ card }) => card),
+    'look'
+  )
+  // decision.kind: 'stay'; 'show', with decision.showing; 'withdraw', with
+  // decision.between, the tour to keep while no card shows; or 'end'.
+  // decision.marks, but for 'stay': the cards to mark seen, cardsSeen(decision.marks)
 }
+
+look(clipSight(windowSize, registry.clipBoxes())) // or another measure, made for this look
 ```
 
 When Next or Skip is pressed, decide at once, without waiting for stillness: the card holds the page still, so nothing moves. `decideTour(showing, due, 'next')` or `'skip'`.
 
-While a card shows, `showingRect(registry.items(), id, sight)` says what it rings now (`null` for nothing; `undefined` when its control has gone or gone out of sight, so the application looks again with the card showing, which withdraws it), `tourProgress` and `isLastCard` what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+While a card shows, `showingRect(registry.items(), id, sight)` says what it rings now: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 
 Hold every card to the rules a compiler cannot check, in a test of the application's own:
 
@@ -102,7 +117,7 @@ expect(tourCardFaults(ALL_CARDS)).toEqual([])
 A control's own rectangle cannot say whether the user can see it. It may lie beyond the window's edge, be cut off by a box round it (a scroll view, or any box that cuts off what overflows it), be covered by something drawn over it, or be transparent. What an application can measure of these depends on its platform, so the application hands `dueCards` and `showingRect` its measure of sight, a `TourSight`: given a registered item and the whole rectangle its card rings, the part the user can see, or `null`.
 
 - **`windowSight(screen)`**: the part inside the window, `screen` being the window's size, a `TourSize`: `{ width, height }`, or anything that answers them, such as a DOMRect or `window.visualViewport`. For an application where nothing but the window's edge hides a control.
-- **`clipSight(screen, registry.clipBoxes())`**: the part inside the window and inside every clipping box the application names that holds the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application where nothing is, outside the dialogs it waits out. It measures the boxes as it is made, so make one for each look.
+- **`clipSight(screen, registry.clipBoxes())`**: the part inside the window and inside every clipping box the application names that holds the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application where nothing is but what it does not look through (see "When not to look" above). It measures the boxes as it is made, so make one for each look and for each call of `showingRect`.
 - **An application's own**: a web page can ask the browser what is drawn on top at points across the control (`document.elementsFromPoint`), which sees covering and clipping alike with nothing named. It must pass over the tour's own layer, which is on top while a card shows. The measure is handed the item, so it can tell a card that rings what a function measures, which has no element of its own to find.
 
 For `clipSight`, wrap each clipping box that holds a control with a card, and put the ref it hands you on the box's own element:

@@ -28,7 +28,12 @@ export {
 } from './tourLook.js'
 export type { TourStillness } from './tourLook.js'
 export { decideTour, isLastCard, tourProgress } from './tourDecide.js'
-export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js'
+export type {
+  TourBetween,
+  TourDecision,
+  TourEvent,
+  TourShowing,
+} from './tourDecide.js'
 export {
   placeTourCard,
   TOUR_CARD_GAP,

@@ -13,7 +13,7 @@ export type { DueCard } from './tourDue.js';
 export { createTourStillness, TOUR_LOOK_MS, TOUR_RESTLESS_MS, TOUR_STILL_MS, } from './tourLook.js';
 export type { TourStillness } from './tourLook.js';
 export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
-export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js';
+export type { TourBetween, TourDecision, TourEvent, TourShowing, } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
 export type { TourPlacement, TourSize } from './tourPlacement.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

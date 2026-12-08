@@ -31,10 +31,11 @@ const encloses = (box, part) => part.left >= box.left &&
 // THE PART INSIDE THE WINDOW AND EVERY CLIPPING BOX THAT HOLDS THE
 // CONTROL: the measure of sight for an application that names its boxes,
 // given `registry.clipBoxes()`. It sees nothing drawn over a control, so
-// it suits an application where nothing is, outside the dialogs a tour
-// waits out.
+// it suits an application where nothing is but what the application does
+// not look through, such as its dialogs.
 //
-// It measures the boxes as it is made, so make one for each look. A box
+// It measures the boxes as it is made, so make one for each look, and
+// for each call of `showingRect`. A box
 // that already encloses what is in sight of a control cannot cut it, so
 // only the others are asked whether they hold it.
 export const clipSight = (screen, boxes) => {
