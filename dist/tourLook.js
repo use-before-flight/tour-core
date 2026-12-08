@@ -1,18 +1,19 @@
 // WHEN A CONDUCTOR LOOKS, AND WHEN IT SHOWS. A control comes into sight
 // as the user scrolls, or as a panel slides in, with nothing registering
 // and the record unchanged, so a conductor looks on a timer while any
-// registered card is unseen (`anyUnseen`). And it shows the first due
-// card only once its control has stood still, so no card appears while
-// the page is still moving.
-// How often a conductor looks while no card shows and a card is unseen.
+// registered card is unseen (`anyUnseen`) or the tour is between cards.
+// And it shows the first due card only once its control has stood still,
+// so no card appears while the page is still moving.
+// How often a conductor looks while no card shows and a card is unseen,
+// or the tour is between cards.
 export const TOUR_LOOK_MS = 100;
 // How long the first due card's control stands still before it shows.
 export const TOUR_STILL_MS = 200;
 // How long the first due card's control keeps moving before stillness
-// warns that no card shows. A control that never stands still holds back
-// every card behind it in page order: a card shown on it would ring a
-// moving target, and the control could pass over another card's control.
-// The warning lets a developer see why no card shows.
+// warns that no card shows. While the first due card's control never
+// stands still, no card shows, those after it included: a card shown on
+// it would ring a moving target, and the control could pass over another
+// card's control. The warning lets a developer see why.
 export const TOUR_RESTLESS_MS = 5000;
 // Within a point, compared with where the control stood when it last
 // moved: a move of less than a point is not a move, wherever the control
