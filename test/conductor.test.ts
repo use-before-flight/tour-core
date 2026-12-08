@@ -17,8 +17,11 @@ import type {
   TourSight,
 } from '../src/index.js'
 
-// A conductor as the README writes one, driven a look every 100 ms over a
-// page the test moves. The suite's DOM performs no layout, so each
+// A conductor an application could write, driven a look every 100 ms over
+// a page the test moves: while no card shows, it looks at every tick, and
+// shows the first due card at once; while one shows, it looks only when
+// showingRect says the card has gone, with the measure that said so; and
+// it decides Next at once. The suite's DOM performs no layout, so each
 // control is handed its rectangle.
 
 const card = (id: string): TourCardSpec => ({
@@ -87,7 +90,7 @@ const conductor = (registry: TourRegistry) => {
   return { tick, next, ring, shown }
 }
 
-describe('a conductor written from the README', () => {
+describe('a conductor looking on a timer', () => {
   it('shows a card at the first look that finds it due, and its ring follows the page as it moves', () => {
     let scrolled = 0
     const registry = page({ a: 300 }, () => scrolled)
@@ -105,7 +108,8 @@ describe('a conductor written from the README', () => {
     const registry = page({ a: 100, b: 400, c: 700 }, () => scrolled)
     const { tick, shown } = conductor(registry)
     for (let now = 0; now <= 2000; now += 100) {
-      // Something moves the page up 120 points a look, from 500 to 900.
+      // Scrolled 120 points a look from 500, carrying a out of sight at
+      // 500 and b at 800, so each card showing gives way to the next.
       if (now >= 500 && now < 1000) scrolled += 120
       tick(now)
     }
