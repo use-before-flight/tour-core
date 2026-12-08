@@ -170,11 +170,11 @@ export const clipSight = (
   }))
   const layers = registry.layers()
   const drawnOver = layers.map((layer) => layer.element)
-  const covering = layers
+  const covers = layers
     .filter((layer) => layer.covers)
     .map((layer) => layer.element)
     .sort(pageOrder)
-    .at(-1)
+  const covering: TourElement | undefined = covers[covers.length - 1]
   return (item, rect) => {
     if (
       covering !== undefined &&

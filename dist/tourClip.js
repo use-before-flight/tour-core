@@ -108,11 +108,11 @@ export const clipSight = (screen, registry) => {
     }));
     const layers = registry.layers();
     const drawnOver = layers.map((layer) => layer.element);
-    const covering = layers
+    const covers = layers
         .filter((layer) => layer.covers)
         .map((layer) => layer.element)
-        .sort(pageOrder)
-        .at(-1);
+        .sort(pageOrder);
+    const covering = covers[covers.length - 1];
     return (item, rect) => {
         if (covering !== undefined &&
             covering !== item.element &&
