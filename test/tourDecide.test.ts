@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { decideTour, isLastCard, tourProgress } from '../src/index.js'
-import type {
-  TourBetween,
-  TourCardSpec,
-  TourDecision,
-  TourShowing,
-} from '../src/index.js'
+import type { TourCardSpec, TourDecision, TourShowing } from '../src/index.js'
 
 const card = (id: string): TourCardSpec => ({
   id,
@@ -78,38 +73,18 @@ describe('what the tour does next', () => {
     ).toEqual({ kind: 'stay' })
   })
 
-  it('withdraws a card no longer due, unmarked, and shows the next only at a later look', () => {
+  it('withdraws a card no longer due, unmarked, and shows the next in the same decision, the progress kept', () => {
     const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
-    const withdrawn = decideTour(search, [card('help')], 'look')
-    expect(withdrawn).toEqual({
-      kind: 'withdraw',
-      between: { passed: 6 },
-      marks: [],
-    })
-    const between: TourBetween = { passed: 6 }
-    expect(decideTour(between, [card('help')], 'look')).toEqual({
+    expect(decideTour(search, [card('help')], 'look')).toEqual({
       kind: 'show',
       showing: { card: card('help'), passed: 6, count: 7 },
       marks: [],
     })
   })
 
-  it('ends the tour when nothing is due as its card is withdrawn, or between cards', () => {
+  it('ends the tour when nothing is due as its card is withdrawn', () => {
     const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
     expect(decideTour(search, [], 'look')).toEqual({ kind: 'end', marks: [] })
-    expect(decideTour({ passed: 6 }, [], 'look')).toEqual({
-      kind: 'end',
-      marks: [],
-    })
-  })
-
-  it('does nothing at Next or Skip between cards, with no card to press them on', () => {
-    expect(decideTour({ passed: 6 }, NEWCOMER, 'next')).toEqual({
-      kind: 'stay',
-    })
-    expect(decideTour({ passed: 6 }, NEWCOMER, 'skip')).toEqual({
-      kind: 'stay',
-    })
   })
 
   it('marks every due card at Skip, the one showing first, and ends', () => {

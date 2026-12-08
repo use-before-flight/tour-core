@@ -9,28 +9,22 @@ const showFirst = (due, passed, marks) => {
             marks,
         };
 };
-export const decideTour = (tour, due, event) => {
-    if (tour === null || !('card' in tour)) {
-        if (event !== 'look')
-            return STAY;
-        if (tour !== null)
-            return showFirst(due, tour.passed, []);
-        return due.length > 0 ? showFirst(due, 0, []) : STAY;
+export const decideTour = (showing, due, event) => {
+    if (showing === null) {
+        return event === 'look' && due.length > 0 ? showFirst(due, 0, []) : STAY;
     }
-    const id = tour.card.id;
+    const id = showing.card.id;
     if (event === 'look') {
-        if (due.some((card) => card.id === id))
-            return STAY;
-        return due.length > 0
-            ? { kind: 'withdraw', between: { passed: tour.passed }, marks: [] }
-            : { kind: 'end', marks: [] };
+        return due.some((card) => card.id === id)
+            ? STAY
+            : showFirst(due, showing.passed, []);
     }
     if (event === 'next') {
-        return showFirst(due.filter((card) => card.id !== id), tour.passed + 1, [tour.card]);
+        return showFirst(due.filter((card) => card.id !== id), showing.passed + 1, [showing.card]);
     }
     return {
         kind: 'end',
-        marks: [tour.card, ...due.filter((card) => card.id !== id)],
+        marks: [showing.card, ...due.filter((card) => card.id !== id)],
     };
 };
 // How far through the tour the card showing is, from just above 0 to 1:

@@ -30,9 +30,8 @@ The built files are committed, so nothing is built on install.
 - **Ring**: what a card rings is always the whole control, even where part of it is out of sight. What is in sight decides only whether the card is due.
 - **Page order**: the order the page draws the cards' elements, an element before everything inside it. A browser's element and React Native's (0.82 onwards) both say it, through `compareDocumentPosition`.
 - **Look**: the application measuring the registered controls and deciding whether a card should show.
-- **Still**: the first due card has rung the same rectangle, to within a point, for a fifth of a second (`TOUR_STILL_MS`), at looks no further apart than that. While the first due card's control never stands still, such as one that pulses for good, no card shows at all, those after it in page order included, because a card shown on it would ring a moving target and the control could pass over another card's. Once it has kept moving for five seconds (`TOUR_RESTLESS_MS`), stillness warns in the console, once, naming its card, so a developer can see why no card shows. Stillness is asked only before a tour's first card, and before the next card after a card is withdrawn: Next shows the next card at once, whether its control moves or not.
 - **Tour**: the cards shown one after another, from the first due card until none is due.
-- **Withdrawn**: a card showing that is no longer due, because its control has gone or gone out of sight or the record marks it seen, is taken down unmarked. If another card is due, the tour is between cards, its progress kept, and the next card shows once it is still; if none is, the tour ends.
+- **Withdrawn**: a card showing that is no longer due, because its control has gone or gone out of sight or the record marks it seen, is taken down unmarked, and the next due card shows in its place, the tour's progress kept; if none is due, the tour ends. Showing a card marks nothing, so a card withdrawn as its control leaves sight shows again once its control is back.
 
 ## Use
 
@@ -67,46 +66,40 @@ The ref answers the way to unregister its element, which React calls as the elem
 
 Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
 
-- **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and either the tour is between cards or `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
-- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and stand still while it waited. `clipSight` sees what a `TourLayer` that covers the page hides, so an application can go on looking while one shows; `windowSight` sees nothing over the page. Stillness starts again by itself when looking resumes.
-- **When to decide**: at once while a card shows, so a card no longer due is withdrawn as soon as it is not. With no card showing, only once the first due card is still, so no card appears while the page is moving; or once nothing is due, which ends a tour between cards. A withdrawn card's control left sight because something moved, and the next card's control is likely moving with it.
+- **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
+- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and its card would show over the dialog. `clipSight` sees what a `TourLayer` that covers the page hides, so an application can go on looking while one shows; `windowSight` sees nothing over the page.
+- **When to decide**: at once, at every look. A card shows at the first look that finds it due, even while the page is moving, so the application moves the card with its control (see `showingRect` below).
 
 ```ts
 import {
   anyUnseen,
   cardsSeen,
   clipSight,
-  createTourStillness,
   decideTour,
   dueCards,
   TOUR_LOOK_MS,
 } from 'tour-core'
-import type { TourBetween, TourShowing, TourSight } from 'tour-core'
+import type { TourShowing, TourSight } from 'tour-core'
 
-const isStill = createTourStillness() // one for the conductor's lifetime
-let tour: TourShowing | TourBetween | null = null
+let showing: TourShowing | null = null
 
 const look = (sight: TourSight) => {
-  const found = dueCards(registry.items(), seen, sight)
-  const still = isStill(found, performance.now()) // at every look
-  const showing = tour !== null && 'card' in tour
-  if (!showing && !still && found.length > 0) return
+  const due = dueCards(registry.items(), seen, sight)
   const decision = decideTour(
-    tour,
-    found.map(({ card }) => card),
+    showing,
+    due.map(({ card }) => card),
     'look'
   )
-  // decision.kind: 'stay'; 'show', with decision.showing; 'withdraw', with
-  // decision.between, the tour to keep while no card shows; or 'end'.
+  // decision.kind: 'stay'; 'show', with decision.showing; or 'end'.
   // decision.marks, but for 'stay': the cards to mark seen, cardsSeen(decision.marks)
 }
 
 look(clipSight(windowSize, registry)) // or another measure, made for this look
 ```
 
-When Next or Skip is pressed, decide at once, without waiting for stillness: the card holds the page still, so nothing moves. `decideTour(showing, due, 'next')` or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
+When Next or Skip is pressed, decide at once: `decideTour(showing, due, 'next')` or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
 
-While a card shows, `showingRect(registry.items(), id, sight)` says what it rings now: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+While a card shows, ask `showingRect(registry.items(), id, sight)` at every frame what it rings now, and move the card with it, since a card can show while the page is still moving: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 
 Hold every card to the rules a compiler cannot check, in a test of the application's own:
 

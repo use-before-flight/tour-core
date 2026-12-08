@@ -1,29 +1,27 @@
 import type { TourCardSpec } from './tourSpec.js'
 
-// WHAT THE TOUR DOES NEXT, given where it is (a card showing, between
-// cards, or no tour) and the cards due now in page order. A TOUR is only
-// the cards shown one after another, from the first due card until none
-// is due; nothing declares it, and it is worked out again at every Next,
-// so a control drawn in the meantime joins it and one that has gone
-// leaves it.
+// WHAT THE TOUR DOES NEXT, given the card showing (if any) and the cards
+// due now in page order. A TOUR is only the cards shown one after
+// another, from the first due card until none is due; nothing declares
+// it, and it is worked out again at every Next, so a control drawn in the
+// meantime joins it and one that has gone leaves it.
 //
-//   - look: the conductor looked again. With no tour, the first due card
-//     shows. A card showing stays, and the progress with it, while it is
-//     due. Once it is not (its control has gone, or gone out of sight, or
-//     the record says it is seen), it is withdrawn, unmarked, and the
-//     tour is between cards, its progress kept, if another card is due;
-//     if none is, the tour ends. Between cards, the first due card shows,
-//     or the tour ends if none is due.
+//   - look: the conductor looked again. With no card showing, the first
+//     due card shows. A card showing stays, and the progress with it,
+//     while it is due. Once it is not (its control has gone, or gone out
+//     of sight, or the record says it is seen), it is withdrawn, unmarked,
+//     and the next due card shows, the progress kept; if none is due, the
+//     tour ends.
 //   - next: the card showing is marked seen and the first card still due
 //     shows, or the tour ends.
 //   - skip: every due card is marked seen, the one showing included, and
 //     the tour ends. A card that is not due is untouched, and shows when
 //     it becomes due.
 //
-// Withdrawing a card does not show the next, because a control the card
-// held still leaves sight only because something moved, and what moved
-// it is likely moving the next card's control too. The conductor decides
-// a look with no card showing only once the first due card is still.
+// A card shows at the first look that finds it due, even while the page
+// moves: the application moves the card with its control, and showing a
+// card marks nothing, so a card withdrawn as its control leaves sight
+// shows again once the control is back.
 
 export type TourEvent = 'look' | 'next' | 'skip'
 
@@ -36,20 +34,11 @@ export type TourShowing = {
   readonly count: number
 }
 
-// A TOUR BETWEEN CARDS: its card was withdrawn, and the next waits until
-// it is still. How many cards the tour has shown.
-export type TourBetween = { readonly passed: number }
-
 export type TourDecision =
   | { readonly kind: 'stay' }
   | {
       readonly kind: 'show'
       readonly showing: TourShowing
-      readonly marks: readonly TourCardSpec[]
-    }
-  | {
-      readonly kind: 'withdraw'
-      readonly between: TourBetween
       readonly marks: readonly TourCardSpec[]
     }
   | { readonly kind: 'end'; readonly marks: readonly TourCardSpec[] }
@@ -72,32 +61,29 @@ const showFirst = (
 }
 
 export const decideTour = (
-  tour: TourShowing | TourBetween | null,
+  showing: TourShowing | null,
   due: readonly TourCardSpec[],
   event: TourEvent
 ): TourDecision => {
-  if (tour === null || !('card' in tour)) {
-    if (event !== 'look') return STAY
-    if (tour !== null) return showFirst(due, tour.passed, [])
-    return due.length > 0 ? showFirst(due, 0, []) : STAY
+  if (showing === null) {
+    return event === 'look' && due.length > 0 ? showFirst(due, 0, []) : STAY
   }
-  const id = tour.card.id
+  const id = showing.card.id
   if (event === 'look') {
-    if (due.some((card) => card.id === id)) return STAY
-    return due.length > 0
-      ? { kind: 'withdraw', between: { passed: tour.passed }, marks: [] }
-      : { kind: 'end', marks: [] }
+    return due.some((card) => card.id === id)
+      ? STAY
+      : showFirst(due, showing.passed, [])
   }
   if (event === 'next') {
     return showFirst(
       due.filter((card) => card.id !== id),
-      tour.passed + 1,
-      [tour.card]
+      showing.passed + 1,
+      [showing.card]
     )
   }
   return {
     kind: 'end',
-    marks: [tour.card, ...due.filter((card) => card.id !== id)],
+    marks: [showing.card, ...due.filter((card) => card.id !== id)],
   }
 }
 

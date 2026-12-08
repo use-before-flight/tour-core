@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'bun:test'
 import {
   cardsSeen,
   createTourRegistry,
-  createTourStillness,
   decideTour,
   dueCards,
   readTourSeen,
@@ -10,9 +9,8 @@ import {
   windowSight,
 } from '../src/index.js'
 import type {
-  TourBetween,
   TourCardSpec,
-  TourDecision,
+  TourEvent,
   TourRegistry,
   TourSeen,
   TourShowing,
@@ -50,64 +48,59 @@ const page = (tops: Record<string, number>, scrolled: () => number) => {
 }
 
 const conductor = (registry: TourRegistry) => {
-  const isStill = createTourStillness()
-  let tour: TourShowing | TourBetween | null = null
+  let showing: TourShowing | null = null
   let seen: TourSeen = readTourSeen({})
   const shown: string[] = []
-  const apply = (decision: TourDecision, now: number) => {
+  const decide = (event: TourEvent, sight: TourSight, now: number) => {
+    const due = dueCards(registry.items(), seen, sight)
+    const decision = decideTour(
+      showing,
+      due.map(({ card }) => card),
+      event
+    )
     if (decision.kind === 'stay') return
     seen = { ...seen, ...cardsSeen(decision.marks) }
     if (decision.kind === 'show') {
       const { card, passed, count } = decision.showing
       shown.push(`${card.id}, ${passed + 1} of ${count}, at ${now}`)
-      tour = decision.showing
+      showing = decision.showing
+    } else {
+      showing = null
     }
-    if (decision.kind === 'withdraw') tour = decision.between
-    if (decision.kind === 'end') tour = null
-  }
-  const due = (sight: TourSight) => dueCards(registry.items(), seen, sight)
-  const look = (sight: TourSight, now: number) => {
-    const found = due(sight)
-    const still = isStill(found, now)
-    const showing = tour !== null && 'card' in tour
-    if (!showing && !still && found.length > 0) return
-    apply(
-      decideTour(
-        tour,
-        found.map(({ card }) => card),
-        'look'
-      ),
-      now
-    )
-  }
-  const next = (now: number) => {
-    const found = due(windowSight(SCREEN))
-    apply(
-      decideTour(
-        tour,
-        found.map(({ card }) => card),
-        'next'
-      ),
-      now
-    )
   }
   // A look on the timer while no card shows; while one does, a look only
   // when it has gone, with the measure that saw it go.
   const tick = (now: number) => {
     const sight = windowSight(SCREEN)
-    if (tour !== null && 'card' in tour) {
-      if (showingRect(registry.items(), tour.card.id, sight) === undefined) {
-        look(sight, now)
-      }
-    } else {
-      look(sight, now)
+    if (
+      showing === null ||
+      showingRect(registry.items(), showing.card.id, sight) === undefined
+    ) {
+      decide('look', sight, now)
     }
   }
-  return { tick, next, shown }
+  const next = (now: number) => decide('next', windowSight(SCREEN), now)
+  const ring = () =>
+    showing === null
+      ? undefined
+      : showingRect(registry.items(), showing.card.id, windowSight(SCREEN))
+  return { tick, next, ring, shown }
 }
 
 describe('a conductor written from the README', () => {
-  it('withdraws a card the page carries out of sight, and shows the next once the page rests', () => {
+  it('shows a card at the first look that finds it due, and its ring follows the page as it moves', () => {
+    let scrolled = 0
+    const registry = page({ a: 300 }, () => scrolled)
+    const { tick, ring, shown } = conductor(registry)
+    for (let now = 0; now <= 500; now += 100) {
+      tick(now)
+      scrolled += 10
+    }
+    expect(shown).toEqual(['a, 1 of 1, at 0'])
+    expect(ring()).toMatchObject({ top: 240 })
+  })
+
+  it('withdraws a card the page carries out of sight, and shows the next in its place', () => {
     let scrolled = 0
     const registry = page({ a: 100, b: 400, c: 700 }, () => scrolled)
     const { tick, shown } = conductor(registry)
@@ -116,7 +109,11 @@ describe('a conductor written from the README', () => {
       if (now >= 500 && now < 1000) scrolled += 120
       tick(now)
     }
-    expect(shown).toEqual(['a, 1 of 3, at 200', 'c, 1 of 1, at 1100'])
+    expect(shown).toEqual([
+      'a, 1 of 3, at 0',
+      'b, 1 of 2, at 500',
+      'c, 1 of 1, at 800',
+    ])
   })
 
   it('keeps the progress when the next card shows', () => {
@@ -130,9 +127,9 @@ describe('a conductor written from the README', () => {
       if (now === 300) next(now)
     }
     expect(shown).toEqual([
-      'a, 1 of 3, at 200',
+      'a, 1 of 3, at 0',
       'b, 2 of 3, at 300',
-      'c, 2 of 2, at 700',
+      'c, 2 of 2, at 500',
     ])
   })
 })
