@@ -193,6 +193,18 @@ describe('a card is due only while its control is in sight', () => {
     expect(ids(reg)).toEqual(['star'])
   })
 
+  it('takes the window from a size that answers through getters, and only its size', () => {
+    const reg = registry()
+    add(reg, card('search'), element(SIZED))
+    const viewport = DOMRect.fromRect({
+      x: 300,
+      y: 300,
+      width: SCREEN.width,
+      height: SCREEN.height,
+    })
+    expect(ids(reg, {}, windowSight(viewport))).toEqual(['search'])
+  })
+
   it("follows the application's own measure of sight", () => {
     const reg = registry()
     add(reg, card('covered'), element({ ...SIZED, top: 300 }))

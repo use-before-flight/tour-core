@@ -15,7 +15,7 @@ export type {
   TourRing,
 } from './tourRegistry.js'
 export { isInSight, TOUR_IN_SIGHT, windowSight } from './tourSight.js'
-export type { TourScreen, TourSight } from './tourSight.js'
+export type { TourSight } from './tourSight.js'
 export { clipSight, TourClipBox } from './tourClip.js'
 export type { TourClipBoxProps } from './tourClip.js'
 export { anyUnseen, dueCards, ringRect, showingRect } from './tourDue.js'

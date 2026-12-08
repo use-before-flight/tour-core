@@ -1,8 +1,9 @@
 import { useCallback, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { TourElement, TourRect } from './tourRegistry.js'
+import type { TourSize } from './tourPlacement.js'
 import { overlap, windowSight } from './tourSight.js'
-import type { TourScreen, TourSight } from './tourSight.js'
+import type { TourSight } from './tourSight.js'
 import { useTourRegistry } from './useTourItem.js'
 
 // CLIPPING BOXES, NAMED BY THE APPLICATION: for a platform that can
@@ -65,7 +66,7 @@ const encloses = (box: TourRect, part: TourRect): boolean =>
 // that already encloses what is in sight of a control cannot cut it, so
 // only the others are asked whether they hold it.
 export const clipSight = (
-  screen: TourScreen,
+  screen: TourSize,
   boxes: readonly TourElement[]
 ): TourSight => {
   const inWindow = windowSight(screen)

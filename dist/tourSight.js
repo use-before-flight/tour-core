@@ -26,5 +26,15 @@ export const overlap = (a, b) => {
 };
 // THE PART INSIDE THE WINDOW, the simplest measure: for an application
 // where nothing but the window's edge hides a control, and the start of
-// one that measures more.
-export const windowSight = (screen) => (_item, rect) => overlap(rect, { left: 0, top: 0, ...screen });
+// one that measures more. `screen` is the window's size: the whole
+// screen, unless the application has a window of its own on it.
+//
+// Its width and height are read by name, because a DOMRect, the visual
+// viewport and the screen answer them through getters, which a spread
+// does not copy, and an object's own left or top is no part of a size.
+export const windowSight = (screen) => (_item, rect) => overlap(rect, {
+    left: 0,
+    top: 0,
+    width: screen.width,
+    height: screen.height,
+});
