@@ -10,7 +10,7 @@ export { clipSight, TourClipBox } from './tourClip.js';
 export type { TourClipBoxProps } from './tourClip.js';
 export { anyUnseen, dueCards, ringRect, showingRect } from './tourDue.js';
 export type { DueCard } from './tourDue.js';
-export { createTourStillness, TOUR_LOOK_MS, TOUR_STILL_MS } from './tourLook.js';
+export { createTourStillness, TOUR_LOOK_MS, TOUR_RESTLESS_MS, TOUR_STILL_MS, } from './tourLook.js';
 export type { TourStillness } from './tourLook.js';
 export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
 export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js';

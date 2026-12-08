@@ -8,7 +8,7 @@ export { createTourRegistry } from './tourRegistry.js';
 export { isInSight, TOUR_IN_SIGHT, windowSight } from './tourSight.js';
 export { clipSight, TourClipBox } from './tourClip.js';
 export { anyUnseen, dueCards, ringRect, showingRect } from './tourDue.js';
-export { createTourStillness, TOUR_LOOK_MS, TOUR_STILL_MS } from './tourLook.js';
+export { createTourStillness, TOUR_LOOK_MS, TOUR_RESTLESS_MS, TOUR_STILL_MS, } from './tourLook.js';
 export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

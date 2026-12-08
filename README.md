@@ -30,7 +30,7 @@ The built files are committed, so nothing is built on install.
 - **Ring**: what a card rings is always the whole control, even where part of it is out of sight. What is in sight decides only whether the card is due.
 - **Page order**: the order the page draws the cards' elements, an element before everything inside it. A browser's element and React Native's (0.82 onwards) both say it, through `compareDocumentPosition`.
 - **Look**: the application measuring the registered controls and deciding whether a card should show.
-- **Still**: the first due card has rung the same rectangle, to the nearest point, for a fifth of a second (`TOUR_STILL_MS`).
+- **Still**: the first due card has rung the same rectangle, to within a point, for a fifth of a second (`TOUR_STILL_MS`), at looks no further apart than that. A control that never stands still, such as one that pulses for good, holds back every card after it in page order, because a card shown on it would ring a moving target and the control could pass over another card's. Once it has kept moving for five seconds (`TOUR_RESTLESS_MS`), stillness warns in the console, once, naming its card, so a developer can see why no card shows.
 - **Tour**: the cards shown one after another, from the first due card until none is due.
 
 ## Use
