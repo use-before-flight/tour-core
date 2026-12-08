@@ -5,10 +5,12 @@ import type { TourItem, TourRect } from './tourRegistry.js'
 // say: it may lie beyond the window's edge, be cut off by a box round it,
 // be covered by something drawn over it, or be transparent, and what an
 // application can measure of these depends on its platform. A browser can
-// say what is drawn on top at a point; React Native can measure a view
-// and nothing drawn over it. So the application hands in its MEASURE OF
-// SIGHT: given a registered item and the rectangle its card rings, the
-// part of that rectangle the user can see, or null for none.
+// say what is drawn on top at a point, of the elements the pointer can
+// hit, so not one styled pointer-events: none or inside inert content;
+// React Native can measure a view and nothing drawn over it. So the
+// application hands in its MEASURE OF SIGHT: given a registered item and
+// the rectangle its card rings, the part of that rectangle the user can
+// see, or null for none.
 //
 // The part in sight decides only whether the card is due. The card still
 // rings the whole rectangle, so a ring may run past the window's edge.
