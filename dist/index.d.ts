@@ -15,6 +15,5 @@ export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
 export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
 export type { TourPlacement, TourSize } from './tourPlacement.js';
-export { mergeTourRefs } from './tourRef.js';
 export type { TourRef } from './tourRef.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

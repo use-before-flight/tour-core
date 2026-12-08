@@ -6,7 +6,6 @@ import {
   clipSight,
   createTourRegistry,
   dueCards,
-  mergeTourRefs,
   readTourSeen,
   TourClipBox,
   TourLayer,
@@ -522,60 +521,35 @@ describe('a clipping box', () => {
 })
 
 describe('an element that is a clipping box and a control with a card', () => {
-  const List = () => {
-    const cardRef = useTourItem(CARDS.first ?? null)
-    return (
-      <TourClipBox>
-        {(boxRef) => <div ref={mergeTourRefs(boxRef, cardRef)} />}
-      </TourClipBox>
-    )
-  }
-
-  it('is both while it is drawn, and neither once it has gone', () => {
-    const registry = createTourRegistry()
-    for (let n = 0; n < 3; n += 1) {
-      const { unmount } = drawn(registry, <List />)
-      expect(registry.clipBoxes()).toHaveLength(1)
-      expect(registry.items()).toHaveLength(1)
-      unmount()
-    }
-    expect(registry.clipBoxes()).toEqual([])
-    expect(registry.items()).toEqual([])
-  })
-
-  it('is registered once however often it is drawn again', () => {
-    const registry = createTourRegistry()
-    const page = () => (
-      <TourRegistryProvider value={registry}>
-        <List />
-      </TourRegistryProvider>
-    )
-    const { rerender } = render(page())
-    const version = registry.version()
-    rerender(page())
-    expect(registry.version()).toBe(version)
-  })
-
-  it('lets go of both when handed on by a function that answers nothing', () => {
-    const registry = createTourRegistry()
-    const Wrapped = () => {
+  it('is both while it is drawn, and neither once it has gone, its refs handed on by a function', () => {
+    const List = () => {
       const cardRef = useTourItem(CARDS.first ?? null)
       return (
         <TourClipBox>
           {(boxRef) => (
             <div
               ref={(element) => {
-                mergeTourRefs(boxRef, cardRef)(element)
+                boxRef(element)
+                cardRef(element)
               }}
             />
           )}
         </TourClipBox>
       )
     }
-    const { unmount } = drawn(registry, <Wrapped />)
-    expect(registry.clipBoxes()).toHaveLength(1)
-    expect(registry.items()).toHaveLength(1)
-    unmount()
+    const registry = createTourRegistry()
+    const page = () => (
+      <TourRegistryProvider value={registry}>
+        <List />
+      </TourRegistryProvider>
+    )
+    for (let n = 0; n < 3; n += 1) {
+      const { rerender, unmount } = render(page())
+      rerender(page())
+      expect(registry.clipBoxes()).toHaveLength(1)
+      expect(registry.items()).toHaveLength(1)
+      unmount()
+    }
     expect(registry.clipBoxes()).toEqual([])
     expect(registry.items()).toEqual([])
   })

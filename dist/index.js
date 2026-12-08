@@ -11,5 +11,4 @@ export { anyUnseen, dueCards, ringRect, showingRect } from './tourDue.js';
 export { TOUR_LOOK_MS } from './tourLook.js';
 export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
-export { mergeTourRefs } from './tourRef.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

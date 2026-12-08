@@ -30,7 +30,6 @@ export {
   TOUR_SCREEN_EDGE,
 } from './tourPlacement.js'
 export type { TourPlacement, TourSize } from './tourPlacement.js'
-export { mergeTourRefs } from './tourRef.js'
 export type { TourRef } from './tourRef.js'
 export {
   TourRegistryProvider,

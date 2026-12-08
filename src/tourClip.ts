@@ -32,8 +32,8 @@ export interface TourClipBoxProps {
 //
 // A component that hands its child a ref, rather than a hook, so that a
 // class component can name its box too. An element that is also a control
-// with a card takes both refs through `mergeTourRefs`. With no registry
-// above it, it does nothing.
+// with a card takes both refs, handed on by a function of its own. With no
+// registry above it, it does nothing.
 export const TourClipBox = ({ children }: TourClipBoxProps): ReactNode => {
   const registry = useTourRegistry()
   const register = useMemo(
