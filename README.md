@@ -132,7 +132,7 @@ import { TourClipBox } from 'tour-core'
 
 An element that is a clipping box and also a control with a card takes both refs: `<ScrollView ref={mergeTourRefs(boxRef, cardRef)}>`.
 
-The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
+The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. A box cuts off its content inside its border and short of a scrollbar that takes room from it (a browser's classic scrollbar, on Windows and Linux), which its element's client box says, scaled as the box is drawn; an element that answers no client box cuts at its border box. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 
 ## Working on it
 
