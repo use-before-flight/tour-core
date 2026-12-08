@@ -7,6 +7,11 @@ const centred = (card, screen) => ({
     top: Math.max(TOUR_SCREEN_EDGE, (screen.height - card.height) / 2),
 });
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+// Whether a card at this top lies wholly on the screen, top to bottom. A
+// ring past the screen's top or foot, as one carried off by a pan can be,
+// has no side the card can stand on, and the card stands in the middle.
+const onScreen = (top, card, screen) => top >= TOUR_SCREEN_EDGE &&
+    top + card.height <= screen.height - TOUR_SCREEN_EDGE;
 const beside = (clear, ring, card, screen) => {
     const top = clamp(ring.top + ring.height / 2 - card.height / 2, TOUR_SCREEN_EDGE, screen.height - card.height - TOUR_SCREEN_EDGE);
     const left = clear.left - TOUR_CARD_GAP - card.width;
@@ -28,11 +33,10 @@ export const placeTourCard = ({ ring, card, screen, keepClear = null, }) => {
     }
     const left = clamp(ring.left + ring.width / 2 - card.width / 2, TOUR_SCREEN_EDGE, screen.width - card.width - TOUR_SCREEN_EDGE);
     const below = ring.top + ring.height + TOUR_CARD_GAP;
-    if (below + card.height <= screen.height - TOUR_SCREEN_EDGE) {
+    if (onScreen(below, card, screen))
         return { left, top: below };
-    }
     const above = ring.top - TOUR_CARD_GAP - card.height;
-    if (above >= TOUR_SCREEN_EDGE)
+    if (onScreen(above, card, screen))
         return { left, top: above };
     return centred(card, screen);
 };
