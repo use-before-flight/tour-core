@@ -17,6 +17,7 @@ import type {
   TourCardSpec,
   TourElement,
   TourRect,
+  TourRef,
   TourRegistry,
 } from '../src/index.js'
 
@@ -464,5 +465,73 @@ describe('an element that is a clipping box and a control with a card', () => {
     }
     expect(registry.clipBoxes()).toEqual([])
     expect(registry.items()).toEqual([])
+  })
+})
+
+// A ref that gives its element a rectangle before handing it on, so the
+// element has one as it registers; a new one at each drawing, answering
+// nothing, so React hands it null and then the element again.
+const placedAt =
+  (rect: TourRect, ref: TourRef) => (element: HTMLDivElement | null) => {
+    if (element !== null) {
+      element.getBoundingClientRect = () =>
+        DOMRect.fromRect({
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+        })
+    }
+    ref(element)
+  }
+
+interface SearchProps {
+  text: string
+}
+
+const Search = ({ text }: SearchProps) => (
+  <div
+    ref={placedAt(at(200), useTourItem(CARDS.first ?? null))}
+    data-text={text}
+  />
+)
+
+const Row = () => (
+  <div ref={placedAt(at(650), useTourItem(CARDS.second ?? null))} />
+)
+
+describe('a look as the registry tells its listeners', () => {
+  it('sees the box drawn with the controls inside it', async () => {
+    const registry = createTourRegistry()
+    const looks: string[][] = []
+    registry.subscribe(() => looks.push(due(registry)))
+    drawn(
+      registry,
+      <TourClipBox>
+        {(ref) => (
+          <div ref={placedAt(LIST, ref)}>
+            <Row />
+          </div>
+        )}
+      </TourClipBox>
+    )
+    await Promise.resolve()
+    expect(looks).toEqual([[]])
+  })
+
+  it('finds a control still there when its ref is handed it again as it is drawn again', async () => {
+    const registry = createTourRegistry()
+    const looks: string[][] = []
+    registry.subscribe(() => looks.push(due(registry)))
+    const page = (text: string) => (
+      <TourRegistryProvider value={registry}>
+        <Search text={text} />
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page('a'))
+    await Promise.resolve()
+    rerender(page('ab'))
+    await Promise.resolve()
+    expect(looks).toEqual([['first'], ['first']])
   })
 })

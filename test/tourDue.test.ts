@@ -370,20 +370,45 @@ describe('whether any registered card is unseen', () => {
 })
 
 describe("the page's registry", () => {
-  it('tells its listeners of every change, and only of changes', () => {
+  it('tells its listeners once a change is done, once for however many, and only of changes', async () => {
     const reg = registry()
     let heard = 0
     const stop = reg.subscribe(() => {
       heard += 1
     })
-    const unregister = add(reg, card('search'), element(SIZED))
-    expect(reg.version()).toBe(1)
-    unregister()
-    unregister()
+    const search = add(reg, card('search'), element(SIZED))
+    const help = add(reg, card('help'), element(SIZED))
+    expect(reg.version()).toBe(2)
+    expect(heard).toBe(0)
+    await Promise.resolve()
+    expect(heard).toBe(1)
+    search()
+    search()
+    help()
+    await Promise.resolve()
     expect(heard).toBe(2)
+    expect(reg.version()).toBe(4)
     expect(reg.items()).toEqual([])
     stop()
     add(reg, card('search'), element(SIZED))
+    await Promise.resolve()
     expect(heard).toBe(2)
+  })
+
+  it('tells its listeners of boxes and layers too', async () => {
+    const reg = registry()
+    let heard = 0
+    reg.subscribe(() => {
+      heard += 1
+    })
+    const box = reg.registerClipBox(element(SIZED))
+    await Promise.resolve()
+    const layer = reg.registerLayer(element(SIZED))
+    await Promise.resolve()
+    box()
+    layer()
+    await Promise.resolve()
+    expect(heard).toBe(3)
+    expect(reg.version()).toBe(4)
   })
 })
