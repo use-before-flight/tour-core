@@ -155,6 +155,19 @@ describe('which cards are due, in what order', () => {
   })
 })
 
+// A control of the given size, `inSight` points of it inside the
+// window's left or right edge.
+const atSide = (
+  side: 'left' | 'right',
+  inSight: number,
+  size = 100
+): TourRect => ({
+  left: side === 'right' ? SCREEN.width - inSight : inSight - size,
+  top: 20,
+  width: size,
+  height: size,
+})
+
 describe('a card is due only while its control is in sight', () => {
   it('leaves out a control outside the window, or with no size', () => {
     const reg = registry()
@@ -172,6 +185,35 @@ describe('a card is due only while its control is in sight', () => {
     const more = registry()
     add(more, card('tall'), element(atFoot(44)))
     expect(ids(more)).toEqual(['tall'])
+  })
+
+  it('needs 44 points of a control across, at either side', () => {
+    for (const side of ['left', 'right'] as const) {
+      const reg = registry()
+      add(reg, card('wide'), element(atSide(side, 43)))
+      expect(ids(reg)).toEqual([])
+
+      const more = registry()
+      add(more, card('wide'), element(atSide(side, 44)))
+      expect(ids(more)).toEqual(['wide'])
+    }
+  })
+
+  it('needs all of a control narrower than 44 points across', () => {
+    const reg = registry()
+    add(reg, card('star'), element(atSide('right', 23, 24)))
+    expect(ids(reg)).toEqual([])
+
+    const whole = registry()
+    add(whole, card('star'), element(atSide('right', 24, 24)))
+    expect(ids(whole)).toEqual(['star'])
+  })
+
+  it('counts a line with height and no width, or width and no height', () => {
+    const reg = registry()
+    add(reg, card('rule'), element({ left: 10, top: 20, width: 0, height: 4 }))
+    add(reg, card('bar'), element({ left: 10, top: 40, width: 4, height: 0 }))
+    expect(ids(reg)).toEqual(['rule', 'bar'])
   })
 
   it('needs all of a control smaller than 44 points', () => {
