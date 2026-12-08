@@ -1,3 +1,4 @@
+import type { TourRef } from './tourRef.js';
 import type { TourElement, TourRect, TourRegistry } from './tourRegistry.js';
 import type { TourCardSpec } from './tourSpec.js';
 export declare const TourRegistryProvider: import("react").Provider<{
@@ -9,4 +10,4 @@ export declare const TourRegistryProvider: import("react").Provider<{
     subscribe(listener: () => void): () => void;
 } | null>;
 export declare const useTourRegistry: () => TourRegistry | null;
-export declare const useTourItem: (card: TourCardSpec | null, ring?: "nothing" | (() => TourRect | null) | undefined) => ((element: TourElement | null) => (() => void) | undefined);
+export declare const useTourItem: (card: TourCardSpec | null, ring?: "nothing" | (() => TourRect | null) | undefined) => TourRef;

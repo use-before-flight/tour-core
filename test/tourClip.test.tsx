@@ -6,6 +6,7 @@ import {
   clipSight,
   createTourRegistry,
   dueCards,
+  mergeTourRefs,
   readTourSeen,
   TourClipBox,
   TourRegistryProvider,
@@ -46,7 +47,11 @@ const INNER: TourRect = { left: 0, top: 500, width: 400, height: 300 }
 
 const at = (top: number): TourRect => ({ left: 10, top, width: 30, height: 40 })
 
-const Control = ({ id }: { id: string }) => (
+interface Props {
+  id: string
+}
+
+const Control = ({ id }: Props) => (
   <div ref={useTourItem(CARDS[id] ?? null)} data-testid={id} />
 )
 
@@ -230,6 +235,12 @@ describe('a clipping box', () => {
 
   it('stays registered once however often it is drawn again', () => {
     const registry = createTourRegistry()
+    const register = registry.registerClipBox
+    let registered = 0
+    registry.registerClipBox = (element) => {
+      registered += 1
+      return register(element)
+    }
     const page = () => (
       <TourRegistryProvider value={registry}>
         <TourClipBox>
@@ -244,8 +255,29 @@ describe('a clipping box', () => {
     const { rerender } = render(page())
     const version = registry.version()
     rerender(page())
+    rerender(page())
+    expect(registered).toBe(1)
     expect(registry.clipBoxes()).toHaveLength(1)
     expect(registry.version()).toBe(version)
+  })
+
+  it('stays a box on the element still drawn when its ref is on two', () => {
+    const registry = createTourRegistry()
+    const page = (tabs: readonly string[]) => (
+      <TourRegistryProvider value={registry}>
+        <TourClipBox>
+          {(ref) =>
+            tabs.map((tab) => <div key={tab} ref={ref} data-testid={tab} />)
+          }
+        </TourClipBox>
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page(['a']))
+    rerender(page(['a', 'b']))
+    rerender(page(['b']))
+    const b = document.querySelector('[data-testid="b"]')
+    expect(registry.clipBoxes()).toHaveLength(1)
+    expect(registry.clipBoxes()[0] === b).toBe(true)
   })
 
   it('stays a box while any of the boxes naming its element is drawn', () => {
@@ -269,5 +301,65 @@ describe('a clipping box', () => {
       <TourClipBox>{(ref) => <div ref={ref}>list</div>}</TourClipBox>
     )
     expect(container.textContent).toBe('list')
+  })
+})
+
+describe('an element that is a clipping box and a control with a card', () => {
+  const List = () => {
+    const cardRef = useTourItem(CARDS.first ?? null)
+    return (
+      <TourClipBox>
+        {(boxRef) => <div ref={mergeTourRefs(boxRef, cardRef)} />}
+      </TourClipBox>
+    )
+  }
+
+  it('is both while it is drawn, and neither once it has gone', () => {
+    const registry = createTourRegistry()
+    for (let n = 0; n < 3; n += 1) {
+      const { unmount } = drawn(registry, <List />)
+      expect(registry.clipBoxes()).toHaveLength(1)
+      expect(registry.items()).toHaveLength(1)
+      unmount()
+    }
+    expect(registry.clipBoxes()).toEqual([])
+    expect(registry.items()).toEqual([])
+  })
+
+  it('is registered once however often it is drawn again', () => {
+    const registry = createTourRegistry()
+    const page = () => (
+      <TourRegistryProvider value={registry}>
+        <List />
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page())
+    const version = registry.version()
+    rerender(page())
+    expect(registry.version()).toBe(version)
+  })
+
+  it('lets go of both when handed on by a function that answers nothing', () => {
+    const registry = createTourRegistry()
+    const Wrapped = () => {
+      const cardRef = useTourItem(CARDS.first ?? null)
+      return (
+        <TourClipBox>
+          {(boxRef) => (
+            <div
+              ref={(element) => {
+                mergeTourRefs(boxRef, cardRef)(element)
+              }}
+            />
+          )}
+        </TourClipBox>
+      )
+    }
+    const { unmount } = drawn(registry, <Wrapped />)
+    expect(registry.clipBoxes()).toHaveLength(1)
+    expect(registry.items()).toHaveLength(1)
+    unmount()
+    expect(registry.clipBoxes()).toEqual([])
+    expect(registry.items()).toEqual([])
   })
 })

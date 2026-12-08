@@ -1,7 +1,9 @@
-import { useCallback, useRef } from 'react'
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import type { TourElement, TourRect } from './tourRegistry.js'
 import type { TourSize } from './tourPlacement.js'
+import { useRegisteringRef } from './tourRef.js'
+import type { TourRef } from './tourRef.js'
+import type { TourElement, TourRect } from './tourRegistry.js'
 import { overlap, windowSight } from './tourSight.js'
 import type { TourSight } from './tourSight.js'
 import { useTourRegistry } from './useTourItem.js'
@@ -19,7 +21,7 @@ import { useTourRegistry } from './useTourItem.js'
 
 export interface TourClipBoxProps {
   // Draws the box, putting the ref it is handed on the box's own element.
-  children: (ref: (element: TourElement | null) => void) => ReactNode
+  children: (ref: TourRef) => ReactNode
 }
 
 // A BOX THAT CUTS OFF WHAT LIES OUTSIDE IT, such as a scroll view:
@@ -27,24 +29,19 @@ export interface TourClipBoxProps {
 //   <TourClipBox>{(ref) => <ScrollView ref={ref}>…</ScrollView>}</TourClipBox>
 //
 // A component that hands its child a ref, rather than a hook, so that a
-// class component can name its box too. The ref keeps nothing for React to
-// call on its way out, and unregisters when handed nothing, so it still
-// works wrapped in another function that hands the element on and answers
-// nothing. With no registry above it, it does nothing.
+// class component can name its box too. An element that is also a control
+// with a card takes both refs through `mergeTourRefs`. With no registry
+// above it, it does nothing.
 export const TourClipBox = ({ children }: TourClipBoxProps): ReactNode => {
   const registry = useTourRegistry()
-  const unregister = useRef<(() => void) | null>(null)
-  const ref = useCallback(
-    (element: TourElement | null) => {
-      unregister.current?.()
-      unregister.current =
-        registry === null || element === null
-          ? null
-          : registry.registerClipBox(element)
-    },
+  const register = useMemo(
+    () =>
+      registry === null
+        ? null
+        : (element: TourElement) => registry.registerClipBox(element),
     [registry]
   )
-  return children(ref)
+  return children(useRegisteringRef(register))
 }
 
 // Node.DOCUMENT_POSITION_CONTAINED_BY, which React Native answers too.

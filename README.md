@@ -63,6 +63,8 @@ const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 
 `useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows.
 
+The ref answers the way to unregister its element, which React calls as the element goes, so one ref may be on two elements at once. Handed on by a function that answers nothing, it is handed `null` instead, and lets go of what it registered. To put it on an element with another ref, merge them with `mergeTourRefs(cardRef, otherRef)`, which answers the same ref for the same refs, so the element is not registered again at every drawing.
+
 Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
 
 - **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and either the tour is between cards or `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
@@ -127,6 +129,8 @@ import { TourClipBox } from 'tour-core'
 
 ;<TourClipBox>{(ref) => <ScrollView ref={ref}>{rows}</ScrollView>}</TourClipBox>
 ```
+
+An element that is a clipping box and also a control with a card takes both refs: `<ScrollView ref={mergeTourRefs(boxRef, cardRef)}>`.
 
 The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 

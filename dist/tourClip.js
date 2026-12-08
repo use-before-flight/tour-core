@@ -1,4 +1,5 @@
-import { useCallback, useRef } from 'react';
+import { useMemo } from 'react';
+import { useRegisteringRef } from './tourRef.js';
 import { overlap, windowSight } from './tourSight.js';
 import { useTourRegistry } from './useTourItem.js';
 // A BOX THAT CUTS OFF WHAT LIES OUTSIDE IT, such as a scroll view:
@@ -6,21 +7,15 @@ import { useTourRegistry } from './useTourItem.js';
 //   <TourClipBox>{(ref) => <ScrollView ref={ref}>…</ScrollView>}</TourClipBox>
 //
 // A component that hands its child a ref, rather than a hook, so that a
-// class component can name its box too. The ref keeps nothing for React to
-// call on its way out, and unregisters when handed nothing, so it still
-// works wrapped in another function that hands the element on and answers
-// nothing. With no registry above it, it does nothing.
+// class component can name its box too. An element that is also a control
+// with a card takes both refs through `mergeTourRefs`. With no registry
+// above it, it does nothing.
 export const TourClipBox = ({ children }) => {
     const registry = useTourRegistry();
-    const unregister = useRef(null);
-    const ref = useCallback((element) => {
-        unregister.current?.();
-        unregister.current =
-            registry === null || element === null
-                ? null
-                : registry.registerClipBox(element);
-    }, [registry]);
-    return children(ref);
+    const register = useMemo(() => registry === null
+        ? null
+        : (element) => registry.registerClipBox(element), [registry]);
+    return children(useRegisteringRef(register));
 };
 // Node.DOCUMENT_POSITION_CONTAINED_BY, which React Native answers too.
 const CONTAINED_BY = 16;

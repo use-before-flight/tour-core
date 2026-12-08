@@ -70,6 +70,26 @@ describe('a control declaring its card', () => {
     expect(item === undefined ? null : ringRect(item)).toEqual(second)
   })
 
+  it('registers and unregisters through a ref that hands it on and answers nothing', () => {
+    const registry = createTourRegistry()
+    const HandedOn = () => {
+      const tourRef = useTourItem(SEARCH)
+      return (
+        <button
+          ref={(element) => {
+            tourRef(element)
+          }}
+        >
+          Search
+        </button>
+      )
+    }
+    const { unmount } = drawn(registry, <HandedOn />)
+    expect(registry.items()).toHaveLength(1)
+    unmount()
+    expect(registry.items()).toEqual([])
+  })
+
   it('does nothing with no registry above it, as in a story', () => {
     const { container } = drawn(null, <Control />)
     expect(container.querySelector('button')).not.toBeNull()
