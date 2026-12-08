@@ -8,8 +8,7 @@ export interface TourClipBoxProps {
 }
 export declare const TourClipBox: ({ children }: TourClipBoxProps) => ReactNode;
 export interface TourLayerProps {
-    covers: boolean;
     children: (ref: TourRef) => ReactNode;
 }
-export declare const TourLayer: ({ covers, children }: TourLayerProps) => ReactNode;
+export declare const TourLayer: ({ children }: TourLayerProps) => ReactNode;
 export declare const clipSight: (screen: TourSize, registry: Pick<TourRegistry, "clipBoxes" | "layers">) => TourSight;

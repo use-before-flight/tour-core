@@ -215,7 +215,7 @@ describe('a control in a layer drawn over the page', () => {
         {(ref) => (
           <div ref={ref} data-testid="list">
             <Control id="first" />
-            <TourLayer covers={false}>
+            <TourLayer>
               {(layer) => (
                 <div ref={layer}>
                   <Control id="menu" />
@@ -232,6 +232,39 @@ describe('a control in a layer drawn over the page', () => {
     expect(due(registry)).toEqual(['first', 'menu'])
   })
 
+  it('is not cut off by a box that holds it when it is the layer itself', () => {
+    const Sheet = () => {
+      const cardRef = useTourItem(CARDS.menu ?? null)
+      return (
+        <TourLayer>
+          {(layer) => (
+            <div
+              ref={(element) => {
+                layer(element)
+                cardRef(element)
+              }}
+              data-testid="menu"
+            />
+          )}
+        </TourLayer>
+      )
+    }
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <TourClipBox>
+        {(ref) => (
+          <div ref={ref} data-testid="list">
+            <Sheet />
+          </div>
+        )}
+      </TourClipBox>
+    )
+    place('list', LIST)
+    place('menu', at(650))
+    expect(due(registry)).toEqual(['menu'])
+  })
+
   it('is cut off by a box inside the layer', () => {
     const registry = createTourRegistry()
     drawn(
@@ -239,7 +272,7 @@ describe('a control in a layer drawn over the page', () => {
       <TourClipBox>
         {(outer) => (
           <div ref={outer} data-testid="list">
-            <TourLayer covers={false}>
+            <TourLayer>
               {(layer) => (
                 <div ref={layer}>
                   <TourClipBox>
@@ -264,63 +297,13 @@ describe('a control in a layer drawn over the page', () => {
     expect(due(registry)).toEqual(['first'])
   })
 
-  it('hides every control outside a layer that covers the page, while it is drawn', () => {
-    const registry = createTourRegistry()
-    const page = (open: boolean) => (
-      <TourRegistryProvider value={registry}>
-        <Control id="side" />
-        {open && (
-          <TourLayer covers>
-            {(layer) => (
-              <div ref={layer}>
-                <Control id="menu" />
-              </div>
-            )}
-          </TourLayer>
-        )}
-      </TourRegistryProvider>
-    )
-    const { rerender } = render(page(true))
-    place('side', at(200))
-    place('menu', at(400))
-    expect(due(registry)).toEqual(['menu'])
-    rerender(page(false))
-    expect(due(registry)).toEqual(['side'])
-  })
-
-  it('takes the last layer that covers, in page order, as the one on top', () => {
-    const registry = createTourRegistry()
-    drawn(
-      registry,
-      <>
-        <TourLayer covers>
-          {(layer) => (
-            <div ref={layer}>
-              <Control id="first" />
-            </div>
-          )}
-        </TourLayer>
-        <TourLayer covers>
-          {(layer) => (
-            <div ref={layer}>
-              <Control id="second" />
-            </div>
-          )}
-        </TourLayer>
-      </>
-    )
-    place('first', at(200))
-    place('second', at(400))
-    expect(due(registry)).toEqual(['second'])
-  })
-
-  it('leaves the page in sight around a layer that does not cover it', () => {
+  it('leaves the page in sight around it', () => {
     const registry = createTourRegistry()
     drawn(
       registry,
       <>
         <Control id="side" />
-        <TourLayer covers={false}>
+        <TourLayer>
           {(layer) => (
             <div ref={layer}>
               <Control id="menu" />
@@ -338,10 +321,9 @@ describe('a control in a layer drawn over the page', () => {
     const registry = createTourRegistry()
     const { unmount } = drawn(
       registry,
-      <TourLayer covers>{(layer) => <div ref={layer} />}</TourLayer>
+      <TourLayer>{(layer) => <div ref={layer} />}</TourLayer>
     )
     expect(registry.layers()).toHaveLength(1)
-    expect(registry.layers()[0]?.covers).toBe(true)
     unmount()
     expect(registry.layers()).toEqual([])
   })

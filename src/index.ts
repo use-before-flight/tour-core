@@ -11,7 +11,6 @@ export type {
   TourElement,
   TourItem,
   TourRect,
-  TourLayerElement,
   TourRegistry,
   TourRing,
 } from './tourRegistry.js'

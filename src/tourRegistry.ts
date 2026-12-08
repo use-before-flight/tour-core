@@ -35,19 +35,13 @@ export type TourItem = {
   readonly ring: TourRing
 }
 
-// A LAYER DRAWN OVER THE PAGE, as `TourLayer` names one, for `clipSight`.
-export type TourLayerElement = {
-  readonly element: TourElement
-  // Whether it hides the page beneath it while it is drawn.
-  readonly covers: boolean
-}
-
 export const createTourRegistry = () => {
   const items = new Set<TourItem>()
   // One entry a registration, so an element named twice stays a box until
   // both have gone.
   const boxes = new Set<{ readonly element: TourElement }>()
-  const layers = new Set<TourLayerElement>()
+  // One entry a registration, as for boxes.
+  const layers = new Set<{ readonly element: TourElement }>()
   const listeners = new Set<() => void>()
   let version = 0
   const changed = () => {
@@ -84,15 +78,15 @@ export const createTourRegistry = () => {
     // A LAYER: content drawn over the page, outside the boxes that hold it.
     // Like a box, not a change listeners hear of. Answers the way to
     // unregister.
-    registerLayer(element: TourElement, covers: boolean): () => void {
-      const layer = { element, covers }
+    registerLayer(element: TourElement): () => void {
+      const layer = { element }
       layers.add(layer)
       return () => {
         layers.delete(layer)
       }
     },
-    layers(): readonly TourLayerElement[] {
-      return [...layers]
+    layers(): readonly TourElement[] {
+      return [...new Set([...layers].map((layer) => layer.element))]
     },
     // Changes with every registration and unregistration of a card.
     version(): number {

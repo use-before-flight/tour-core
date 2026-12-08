@@ -30,7 +30,7 @@ const sighted = (item, sight) => {
         return undefined;
     return { item, rect };
 };
-export const pageOrder = (a, b) => {
+const pageOrder = (a, b) => {
     if (a === b)
         return 0;
     return a.compareDocumentPosition(b) & FOLLOWING ? -1 : 1;

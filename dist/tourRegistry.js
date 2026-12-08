@@ -3,6 +3,7 @@ export const createTourRegistry = () => {
     // One entry a registration, so an element named twice stays a box until
     // both have gone.
     const boxes = new Set();
+    // One entry a registration, as for boxes.
     const layers = new Set();
     const listeners = new Set();
     let version = 0;
@@ -42,15 +43,15 @@ export const createTourRegistry = () => {
         // A LAYER: content drawn over the page, outside the boxes that hold it.
         // Like a box, not a change listeners hear of. Answers the way to
         // unregister.
-        registerLayer(element, covers) {
-            const layer = { element, covers };
+        registerLayer(element) {
+            const layer = { element };
             layers.add(layer);
             return () => {
                 layers.delete(layer);
             };
         },
         layers() {
-            return [...layers];
+            return [...new Set([...layers].map((layer) => layer.element))];
         },
         // Changes with every registration and unregistration of a card.
         version() {

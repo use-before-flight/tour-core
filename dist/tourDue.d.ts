@@ -1,9 +1,8 @@
 import type { TourSeen } from './tourRecord.js';
-import type { TourElement, TourItem, TourRect } from './tourRegistry.js';
+import type { TourItem, TourRect } from './tourRegistry.js';
 import type { TourSight } from './tourSight.js';
 import type { TourCardSpec } from './tourSpec.js';
 export declare const ringRect: (item: TourItem) => TourRect | null;
-export declare const pageOrder: (a: TourElement, b: TourElement) => number;
 export type DueCard = {
     readonly card: TourCardSpec;
     readonly rect: TourRect | null;

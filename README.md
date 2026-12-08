@@ -67,7 +67,7 @@ The ref answers the way to unregister its element, which React calls as the elem
 Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
 
 - **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
-- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and its card would show over the dialog. `clipSight` sees what a `TourLayer` that covers the page hides, so an application can go on looking while one shows; `windowSight` sees nothing over the page.
+- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and its card would show over the dialog. Neither `windowSight` nor `clipSight` sees what is drawn over the page, so with either, a control inside a dialog gets no card while the dialog shows.
 - **When to decide**: at once, at every look. A card shows at the first look that finds it due, even while the page is moving, so the application moves the card with its control (see `showingRect` below).
 
 ```ts
@@ -112,7 +112,7 @@ expect(tourCardFaults(ALL_CARDS)).toEqual([])
 A control's own rectangle cannot say whether the user can see it. It may lie beyond the window's edge, be cut off by a box round it (a scroll view, or any box that cuts off what overflows it), be covered by something drawn over it, or be transparent. What an application can measure of these depends on its platform, so the application hands `dueCards` and `showingRect` its measure of sight, a `TourSight`: given a registered item and the whole rectangle its card rings, the part the user can see, or `null`.
 
 - **`windowSight(screen)`**: the part inside the window, `screen` being the window's size, a `TourSize`: `{ width, height }`, or anything that answers them, such as a DOMRect or `window.visualViewport`. For an application where nothing but the window's edge hides a control.
-- **`clipSight(screen, registry)`**: the part inside the window and inside every clipping box the application names that holds the control, unless a layer that covers the page hides it. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing else drawn over a control, so it suits an application where nothing is but its layers and what it does not look through (see "When not to look" above). It measures the boxes as it is made, so make one for each look and for each call of `showingRect`.
+- **`clipSight(screen, registry)`**: the part inside the window and inside every clipping box the application names that holds the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application that does not look while something is (see "When not to look" above). It measures the boxes as it is made, so make one for each look and for each call of `showingRect`.
 - **An application's own**: a web page can ask the browser what is drawn on top at points across the control (`document.elementsFromPoint`), which sees covering and clipping alike with nothing named. It answers only elements the pointer can hit, so it never finds a control styled `pointer-events: none` or inside inert content (some libraries draw a disabled button so), and it sees through an overlay styled `pointer-events: none` to the control beneath; such a measure has to treat those on their own. It must pass over the tour's own layer, which is on top while a card shows. The measure is handed the item, so it can tell a card that rings what a function measures, which has no element of its own to find.
 
 For `clipSight`, wrap each clipping box that holds a control with a card, and put the ref it hands you on the box's own element:
@@ -127,17 +127,17 @@ An element that is a clipping box and also a control with a card takes both refs
 
 The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. A box cuts off its content inside its border and short of a scrollbar that takes room from it (a browser's classic scrollbar, on Windows and Linux), which its element's client box says, scaled as the box is drawn; an element that answers no client box cuts at its border box. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 
-Content drawn over the page from inside a box, which the box does not cut off though its element holds it, is a layer: a React Native `Modal`'s content, which it draws in a window of its own; and on the web, an element with `position: fixed`, or one in the top layer, such as a dialog opened with `showModal` or a popover. Wrap it in `TourLayer`, and say whether it covers the page:
+Content drawn over the page from inside a box, which the box does not cut off though its element holds it, is a layer: a React Native `Modal`'s content, which it draws in a window of its own; and on the web, an element with `position: fixed`, or one in the top layer, such as a dialog opened with `showModal` or a popover. Wrap it in `TourLayer`:
 
 ```tsx
 import { TourLayer } from 'tour-core'
 
 ;<Modal>
-  <TourLayer covers>{(ref) => <View ref={ref}>{sheet}</View>}</TourLayer>
+  <TourLayer>{(ref) => <View ref={ref}>{sheet}</View>}</TourLayer>
 </Modal>
 ```
 
-A box that holds the layer does not cut off what the layer holds; a box inside the layer still does. A layer that covers the page, as a dialog or a modal sheet does, hides every control it does not hold while it is drawn, so its own controls' cards can come due while those behind it cannot; of several, the last in page order is on top. One that does not cover it, as a menu or a toolbar does not, leaves the page in sight around it, and `clipSight` does not see the controls it lies over. A card that rings nothing is never measured, so no layer hides it: a control declares one only while nothing covers the page, by passing `null` otherwise. The tour's own layer, on top while a card shows, is not one to name.
+A box that holds the layer does not cut off what the layer holds; a box inside the layer still does. A layer hides nothing beneath it: `clipSight` does not see what it covers, so while a dialog or a sheet hides the page, the application does not look. The tour's own layer, on top while a card shows, is not one to name.
 
 ## Working on it
 

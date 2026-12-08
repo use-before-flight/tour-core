@@ -3,7 +3,7 @@ export type { TourCardSpec } from './tourSpec.js';
 export { cardsSeen, isNewcomer, isUnseen, readTourSeen } from './tourRecord.js';
 export type { TourSeen } from './tourRecord.js';
 export { createTourRegistry } from './tourRegistry.js';
-export type { TourElement, TourItem, TourRect, TourLayerElement, TourRegistry, TourRing, } from './tourRegistry.js';
+export type { TourElement, TourItem, TourRect, TourRegistry, TourRing, } from './tourRegistry.js';
 export { isInSight, TOUR_IN_SIGHT, windowSight } from './tourSight.js';
 export type { TourSight } from './tourSight.js';
 export { clipSight, TourClipBox, TourLayer } from './tourClip.js';

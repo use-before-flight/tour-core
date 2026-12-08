@@ -15,17 +15,13 @@ export type TourItem = {
     readonly element: TourElement;
     readonly ring: TourRing;
 };
-export type TourLayerElement = {
-    readonly element: TourElement;
-    readonly covers: boolean;
-};
 export declare const createTourRegistry: () => {
     register(item: TourItem): () => void;
     items(): readonly TourItem[];
     registerClipBox(element: TourElement): () => void;
     clipBoxes(): readonly TourElement[];
-    registerLayer(element: TourElement, covers: boolean): () => void;
-    layers(): readonly TourLayerElement[];
+    registerLayer(element: TourElement): () => void;
+    layers(): readonly TourElement[];
     version(): number;
     subscribe(listener: () => void): () => void;
 };
