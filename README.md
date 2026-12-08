@@ -104,7 +104,7 @@ const look = (sight: TourSight) => {
 look(clipSight(windowSize, registry)) // or another measure, made for this look
 ```
 
-When Next or Skip is pressed, decide at once, without waiting for stillness: the card holds the page still, so nothing moves. `decideTour(showing, due, 'next')` or `'skip'`.
+When Next or Skip is pressed, decide at once, without waiting for stillness: the card holds the page still, so nothing moves. `decideTour(showing, due, 'next')` or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
 
 While a card shows, `showingRect(registry.items(), id, sight)` says what it rings now: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 

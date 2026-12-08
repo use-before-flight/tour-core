@@ -3,6 +3,7 @@
 ## 2.0.0
 
 - A card is due only while its control is in sight: at least 44 points of it across and down (`TOUR_IN_SIGHT`), or all of it where it is smaller, by a measure of sight the application hands in. Before, a control drawn at any size counted, on the screen or off it. A card still rings the whole control.
+- Skip still marks every due card seen, so it now leaves unseen a card whose control is out of sight, which shows, as a tour of its own, once its control comes into sight. Before, Skip marked every card drawn on the page, on the screen or off it.
 - `dueCards(items, seen, sight)` and `showingRect(items, id, sight)` take the measure of sight, a `TourSight`. `showingRect` answers `undefined` once the control is out of sight, as it does once it has gone. Only the controls in sight are put in page order.
 - Measures of sight: `windowSight(screen)`, the part inside the window; and `clipSight(screen, registry)`, also inside every clipping box that holds the control, and hidden by a layer that covers the page. `isInSight` is the rule.
 - Clipping boxes: the application wraps each box that cuts off a control with a card in `TourClipBox`, which registers the box's element with the registry (`registerClipBox`); `clipBoxes()` answers them, for `clipSight`. A box cuts off the controls its element holds, so a portal's content drawn outside it is not cut off. It cuts them off inside its border and short of a scrollbar that takes room from it, where its element answers a client box (a browser's and React Native's do), and at its border box where it does not.

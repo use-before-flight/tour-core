@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import {
   anyUnseen,
+  cardsSeen,
   createTourRegistry,
+  decideTour,
   dueCards,
   isNewcomer,
   readTourSeen,
@@ -279,6 +281,34 @@ describe('a card is due only while its control is in sight', () => {
     add(reg, card('search'), element(SIZED))
     add(reg, card('save'), element(SIZED))
     expect(ids(reg)).toEqual(['search', 'save'])
+  })
+})
+
+describe('Skip', () => {
+  it('marks only the cards due, so a card out of sight shows once it comes into sight', () => {
+    const reg = registry()
+    let scrolled = 0
+    const control = (top: number) => {
+      const el = element(SIZED)
+      el.getBoundingClientRect = () =>
+        domRect({ ...SIZED, top: top - scrolled })
+      return el
+    }
+    add(reg, card('search'), control(100))
+    add(reg, card('help'), control(1200))
+    const due = (raw: unknown) =>
+      dueCards(reg.items(), readTourSeen(raw), IN_WINDOW).map((d) => d.card)
+    const decision = decideTour(
+      { card: card('search'), passed: 0, count: 1 },
+      due({}),
+      'skip'
+    )
+    const marks = decision.kind === 'end' ? decision.marks : []
+    expect(marks.map((c) => c.id)).toEqual(['search'])
+    const seen = cardsSeen(marks)
+    expect(anyUnseen(reg.items(), seen)).toBe(true)
+    scrolled = 600
+    expect(due(seen).map((c) => c.id)).toEqual(['help'])
   })
 })
 
