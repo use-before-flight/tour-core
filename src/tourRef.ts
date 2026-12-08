@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import type { TourElement } from './tourRegistry.js'
 
-// A REF THAT REGISTERS ITS ELEMENT, as `useTourItem` and `TourClipBox`
-// hand out. Handed an element, it registers it and answers
+// A REF THAT REGISTERS ITS ELEMENT, as `useTourItem`, `TourClipBox` and
+// `TourLayer` hand out. Handed an element, it registers it and answers
 // the way to unregister exactly that registration, which React calls as
 // that element goes; so one ref can be on two elements at once, as a box
 // is while an exit animation still draws the old one. Wrapped in a

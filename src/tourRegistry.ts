@@ -2,8 +2,8 @@ import type { TourCardSpec } from './tourSpec.js'
 
 // THE CARDS ON THE PAGE NOW: each control that is drawn registers the
 // card that explains it, with its element, and unregisters as it goes;
-// and so does each clipping box the application names. Kept outside any
-// store, because it holds elements.
+// and so does each clipping box and layer the application names. Kept
+// outside any store, because it holds elements.
 
 export type TourRect = {
   readonly left: number
@@ -35,11 +35,19 @@ export type TourItem = {
   readonly ring: TourRing
 }
 
+// A LAYER DRAWN OVER THE PAGE, as `TourLayer` names one, for `clipSight`.
+export type TourLayerElement = {
+  readonly element: TourElement
+  // Whether it hides the page beneath it while it is drawn.
+  readonly covers: boolean
+}
+
 export const createTourRegistry = () => {
   const items = new Set<TourItem>()
   // One entry a registration, so an element named twice stays a box until
   // both have gone.
   const boxes = new Set<{ readonly element: TourElement }>()
+  const layers = new Set<TourLayerElement>()
   const listeners = new Set<() => void>()
   let version = 0
   const changed = () => {
@@ -72,6 +80,19 @@ export const createTourRegistry = () => {
     },
     clipBoxes(): readonly TourElement[] {
       return [...new Set([...boxes].map((box) => box.element))]
+    },
+    // A LAYER: content drawn over the page, outside the boxes that hold it.
+    // Like a box, not a change listeners hear of. Answers the way to
+    // unregister.
+    registerLayer(element: TourElement, covers: boolean): () => void {
+      const layer = { element, covers }
+      layers.add(layer)
+      return () => {
+        layers.delete(layer)
+      }
+    },
+    layers(): readonly TourLayerElement[] {
+      return [...layers]
     },
     // Changes with every registration and unregistration of a card.
     version(): number {

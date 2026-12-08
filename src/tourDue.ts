@@ -39,7 +39,7 @@ const sighted = (item: TourItem, sight: TourSight): Sighted | undefined => {
   return { item, rect }
 }
 
-const pageOrder = (a: TourElement, b: TourElement): number => {
+export const pageOrder = (a: TourElement, b: TourElement): number => {
   if (a === b) return 0
   return a.compareDocumentPosition(b) & FOLLOWING ? -1 : 1
 }

@@ -9,6 +9,7 @@ import {
   mergeTourRefs,
   readTourSeen,
   TourClipBox,
+  TourLayer,
   TourRegistryProvider,
   useTourItem,
   windowSight,
@@ -72,7 +73,7 @@ const place = (testId: string, rect: TourRect) => {
 
 const due = (
   registry: TourRegistry,
-  sight = clipSight(SCREEN, registry.clipBoxes())
+  sight = clipSight(SCREEN, registry)
 ): string[] =>
   dueCards(registry.items(), readTourSeen({}), sight).map((d) => d.card.id)
 
@@ -197,7 +198,153 @@ describe('a control inside the boxes the application names', () => {
       element: control,
       ring: 'element',
     })
-    expect(due(registry, clipSight(SCREEN, [box]))).toEqual(['first'])
+    expect(
+      due(
+        registry,
+        clipSight(SCREEN, { clipBoxes: () => [box], layers: () => [] })
+      )
+    ).toEqual(['first'])
+  })
+})
+
+describe('a control in a layer drawn over the page', () => {
+  it('is not cut off by a box that holds the layer', () => {
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <TourClipBox>
+        {(ref) => (
+          <div ref={ref} data-testid="list">
+            <Control id="first" />
+            <TourLayer covers={false}>
+              {(layer) => (
+                <div ref={layer}>
+                  <Control id="menu" />
+                </div>
+              )}
+            </TourLayer>
+          </div>
+        )}
+      </TourClipBox>
+    )
+    place('list', LIST)
+    place('first', at(200))
+    place('menu', at(650))
+    expect(due(registry)).toEqual(['first', 'menu'])
+  })
+
+  it('is cut off by a box inside the layer', () => {
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <TourClipBox>
+        {(outer) => (
+          <div ref={outer} data-testid="list">
+            <TourLayer covers={false}>
+              {(layer) => (
+                <div ref={layer}>
+                  <TourClipBox>
+                    {(inner) => (
+                      <div ref={inner} data-testid="sheet">
+                        <Control id="first" />
+                        <Control id="second" />
+                      </div>
+                    )}
+                  </TourClipBox>
+                </div>
+              )}
+            </TourLayer>
+          </div>
+        )}
+      </TourClipBox>
+    )
+    place('list', LIST)
+    place('sheet', { left: 0, top: 600, width: 400, height: 150 })
+    place('first', at(650))
+    place('second', at(760))
+    expect(due(registry)).toEqual(['first'])
+  })
+
+  it('hides every control outside a layer that covers the page, while it is drawn', () => {
+    const registry = createTourRegistry()
+    const page = (open: boolean) => (
+      <TourRegistryProvider value={registry}>
+        <Control id="side" />
+        {open && (
+          <TourLayer covers>
+            {(layer) => (
+              <div ref={layer}>
+                <Control id="menu" />
+              </div>
+            )}
+          </TourLayer>
+        )}
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page(true))
+    place('side', at(200))
+    place('menu', at(400))
+    expect(due(registry)).toEqual(['menu'])
+    rerender(page(false))
+    expect(due(registry)).toEqual(['side'])
+  })
+
+  it('takes the last layer that covers, in page order, as the one on top', () => {
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <>
+        <TourLayer covers>
+          {(layer) => (
+            <div ref={layer}>
+              <Control id="first" />
+            </div>
+          )}
+        </TourLayer>
+        <TourLayer covers>
+          {(layer) => (
+            <div ref={layer}>
+              <Control id="second" />
+            </div>
+          )}
+        </TourLayer>
+      </>
+    )
+    place('first', at(200))
+    place('second', at(400))
+    expect(due(registry)).toEqual(['second'])
+  })
+
+  it('leaves the page in sight around a layer that does not cover it', () => {
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <>
+        <Control id="side" />
+        <TourLayer covers={false}>
+          {(layer) => (
+            <div ref={layer}>
+              <Control id="menu" />
+            </div>
+          )}
+        </TourLayer>
+      </>
+    )
+    place('side', at(200))
+    place('menu', at(400))
+    expect(due(registry)).toEqual(['side', 'menu'])
+  })
+
+  it('is registered while it is drawn, and no longer', () => {
+    const registry = createTourRegistry()
+    const { unmount } = drawn(
+      registry,
+      <TourLayer covers>{(layer) => <div ref={layer} />}</TourLayer>
+    )
+    expect(registry.layers()).toHaveLength(1)
+    expect(registry.layers()[0]?.covers).toBe(true)
+    unmount()
+    expect(registry.layers()).toEqual([])
   })
 })
 

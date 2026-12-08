@@ -6,6 +6,8 @@ export declare const TourRegistryProvider: import("react").Provider<{
     items(): readonly import("./tourRegistry.js").TourItem[];
     registerClipBox(element: TourElement): () => void;
     clipBoxes(): readonly TourElement[];
+    registerLayer(element: TourElement, covers: boolean): () => void;
+    layers(): readonly import("./tourRegistry.js").TourLayerElement[];
     version(): number;
     subscribe(listener: () => void): () => void;
 } | null>;
