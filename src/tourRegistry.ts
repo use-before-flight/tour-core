@@ -84,7 +84,8 @@ export const createTourRegistry = () => {
   // tells, so a microtask that never runs (Jest's fake timers drop those
   // they hold as they are cleared) leaves the next change to tell, rather
   // than silencing the registry. A listener that throws does not keep the
-  // rest from hearing: each is told, and then the first error is thrown.
+  // rest from hearing: each is told, and then the first error is thrown,
+  // outside React, where no error boundary catches it.
   const tell = () => {
     let failed: { readonly error: unknown } | null = null
     for (const listener of listeners) {
