@@ -138,7 +138,7 @@ import { TourClipBox } from 'tour-core'
 
 A list that hands its ref a component rather than an element, as React Native's `FlatList` does, puts the box's ref on its scroll view: `<FlatList ref={(list) => ref(list?.getNativeScrollRef() ?? null)} …>`. Handed a component, the box would throw at every look, since a component cannot say where it is.
 
-An element that is a clipping box and also a control with a card takes both refs: `<ScrollView ref={(view) => { boxRef(view); cardRef(view) }}>`.
+An element that is a clipping box and also a control with a card takes both refs: `<ScrollView ref={(view) => { boxRef(view); cardRef(view) }}>`. A card registered on the box's own element that rings what a function measures, such as a part of a drawing the box pans, is cut off by the box like the box's content.
 
 The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. A box cuts off its content at its border box, so the few points of a control under its border, or under a classic scrollbar (a browser's on Windows and Linux), count as in sight. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 

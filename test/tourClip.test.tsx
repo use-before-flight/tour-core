@@ -563,6 +563,34 @@ const Row = () => (
   <div ref={placedAt(at(650), useTourItem(CARDS.second ?? null))} />
 )
 
+describe('a card registered on a clipping box, ringing what a function measures', () => {
+  it('is cut off by the box', () => {
+    let measured = at(650)
+    const Drawing = () => {
+      const cardRef = useTourItem(CARDS.first ?? null, () => measured)
+      return (
+        <TourClipBox>
+          {(boxRef) => (
+            <div
+              data-testid="list"
+              ref={(element) => {
+                boxRef(element)
+                cardRef(element)
+              }}
+            />
+          )}
+        </TourClipBox>
+      )
+    }
+    const registry = createTourRegistry()
+    drawn(registry, <Drawing />)
+    place('list', LIST)
+    expect(due(registry)).toEqual([])
+    measured = at(200)
+    expect(due(registry)).toEqual(['first'])
+  })
+})
+
 describe('a look as the registry tells its listeners', () => {
   it('sees the box drawn with the controls inside it', async () => {
     const registry = createTourRegistry()

@@ -40,8 +40,10 @@ export const TourLayer = ({ children }) => {
 const CONTAINED_BY = 16;
 const holds = (outer, inner) => (outer.compareDocumentPosition(inner) & CONTAINED_BY) !== 0;
 // A box cuts off a control its element holds, unless a layer lies between
-// them, drawing the control outside the box.
-const cuts = (box, control, layers) => holds(box, control) &&
+// them, drawing the control outside the box; and a card registered on the
+// box's own element, which rings what a function measures, such as a part
+// of a drawing the box pans.
+const cuts = (box, control, layers) => (box === control || holds(box, control)) &&
     !layers.some((layer) => holds(box, layer) && (layer === control || holds(layer, control)));
 const encloses = (box, part) => enclosesSpan(box.left, box.width, part.left, part.width) &&
     enclosesSpan(box.top, box.height, part.top, part.height);

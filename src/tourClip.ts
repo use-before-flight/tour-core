@@ -81,13 +81,15 @@ const holds = (outer: TourElement, inner: TourElement): boolean =>
   (outer.compareDocumentPosition(inner) & CONTAINED_BY) !== 0
 
 // A box cuts off a control its element holds, unless a layer lies between
-// them, drawing the control outside the box.
+// them, drawing the control outside the box; and a card registered on the
+// box's own element, which rings what a function measures, such as a part
+// of a drawing the box pans.
 const cuts = (
   box: TourElement,
   control: TourElement,
   layers: readonly TourElement[]
 ): boolean =>
-  holds(box, control) &&
+  (box === control || holds(box, control)) &&
   !layers.some(
     (layer) => holds(box, layer) && (layer === control || holds(layer, control))
   )
