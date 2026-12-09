@@ -63,6 +63,12 @@ const element = (rect: TourRect, parent: HTMLElement = root): HTMLElement => {
 
 const registry = () => createTourRegistry()
 
+// Once every microtask queued so far, and every one those queue, has run.
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
+
 const add = (
   reg: ReturnType<typeof registry>,
   spec: TourCardSpec,
@@ -439,18 +445,18 @@ describe("the page's registry", () => {
     const help = add(reg, card('help'), element(SIZED))
     expect(reg.version()).toBe(2)
     expect(heard).toBe(0)
-    await Promise.resolve()
+    await settled()
     expect(heard).toBe(1)
     search()
     search()
     help()
-    await Promise.resolve()
+    await settled()
     expect(heard).toBe(2)
     expect(reg.version()).toBe(4)
     expect(reg.items()).toEqual([])
     stop()
     add(reg, card('search'), element(SIZED))
-    await Promise.resolve()
+    await settled()
     expect(heard).toBe(2)
   })
 
@@ -472,6 +478,26 @@ describe("the page's registry", () => {
     expect(reg.layers()).toEqual([])
   })
 
+  it('tells its listeners of a later change, though the microtask of an earlier one never ran', async () => {
+    const reg = registry()
+    let heard = 0
+    reg.subscribe(() => {
+      heard += 1
+    })
+    // Held and dropped, as Jest's fake timers drop what they hold when
+    // they are cleared.
+    const queueMicrotask = globalThis.queueMicrotask
+    globalThis.queueMicrotask = () => {}
+    try {
+      add(reg, card('search'), element(SIZED))
+    } finally {
+      globalThis.queueMicrotask = queueMicrotask
+    }
+    add(reg, card('help'), element(SIZED))
+    await settled()
+    expect(heard).toBe(1)
+  })
+
   it('tells every listener though one throws, and then throws its error', () => {
     const reg = registry()
     const heard: string[] = []
@@ -487,13 +513,15 @@ describe("the page's registry", () => {
     globalThis.queueMicrotask = (callback) => {
       queued.push(callback)
     }
+    const runQueued = () => {
+      for (let next = queued.shift(); next; next = queued.shift()) next()
+    }
     try {
       add(reg, card('search'), element(SIZED))
+      expect(runQueued).toThrow('a look failed')
     } finally {
       globalThis.queueMicrotask = queueMicrotask
     }
-    expect(queued).toHaveLength(1)
-    expect(() => queued[0]?.()).toThrow('a look failed')
     expect(heard).toEqual(['first', 'second'])
   })
 
@@ -504,12 +532,12 @@ describe("the page's registry", () => {
       heard += 1
     })
     const box = reg.registerClipBox(element(SIZED))
-    await Promise.resolve()
+    await settled()
     const layer = reg.registerLayer(element(SIZED))
-    await Promise.resolve()
+    await settled()
     box()
     layer()
-    await Promise.resolve()
+    await settled()
     expect(heard).toBe(3)
     expect(reg.version()).toBe(4)
   })

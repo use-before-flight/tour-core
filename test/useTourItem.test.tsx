@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
-import { Activity, useRef, useSyncExternalStore } from 'react'
+import {
+  Activity,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import {
   createTourRegistry,
   ringRect,
@@ -44,6 +50,16 @@ const HandedOn = () => {
 interface ChangingProps {
   card: TourCardSpec | null
 }
+
+interface MovingProps {
+  on: string
+}
+
+// Once every microtask queued so far, and every one those queue, has run.
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
 
 const drawn = (registry: TourRegistry | null, control: React.ReactNode) =>
   render(
@@ -112,7 +128,7 @@ describe('a control declaring its card', () => {
       heard += 1
     })
     const { rerender } = drawn(registry, <HandedOn />)
-    await Promise.resolve()
+    await settled()
     const version = registry.version()
     heard = 0
     for (let n = 0; n < 3; n += 1) {
@@ -122,8 +138,7 @@ describe('a control declaring its card', () => {
         </TourRegistryProvider>
       )
     }
-    await Promise.resolve()
-    await Promise.resolve()
+    await settled()
     expect(registry.version()).toBe(version)
     expect(heard).toBe(0)
     expect(registry.items()).toHaveLength(1)
@@ -270,6 +285,63 @@ describe('a control declaring its card', () => {
     expect(registry.items()).toEqual([])
     rerender(page('visible'))
     expect(registry.items()).toHaveLength(1)
+  })
+
+  it('lets go of every element it was taken from, though the microtask of an earlier drawing never ran', async () => {
+    const registry = createTourRegistry()
+    const Moving = ({ on }: MovingProps) => {
+      const tourRef = useTourItem(SEARCH)
+      return ['first', 'second', 'third'].map((id) => (
+        <div key={id} data-testid={id} ref={id === on ? tourRef : undefined} />
+      ))
+    }
+    const page = (on: string) => (
+      <TourRegistryProvider value={registry}>
+        <Moving on={on} />
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page('first'))
+    // Held and dropped, as Jest's fake timers drop what they hold when
+    // they are cleared.
+    const queueMicrotask = globalThis.queueMicrotask
+    globalThis.queueMicrotask = () => {}
+    try {
+      rerender(page('second'))
+    } finally {
+      globalThis.queueMicrotask = queueMicrotask
+    }
+    rerender(page('third'))
+    await settled()
+    const third = document.querySelector('[data-testid="third"]')
+    expect(registry.items().map(({ element }) => element === third)).toEqual([
+      true,
+    ])
+  })
+
+  it('has its listeners told once the refs React took away in a second drawing of the same task have let go', async () => {
+    const registry = createTourRegistry()
+    const HELP: TourCardSpec = { ...SEARCH, id: 'help' }
+    const told: string[][] = []
+    registry.subscribe(() => {
+      told.push(registry.items().map(({ card }) => card.id))
+    })
+    const Withdrawing = () => {
+      const [withdrawn, setWithdrawn] = useState(false)
+      useLayoutEffect(() => {
+        setWithdrawn(true)
+      }, [])
+      const searchRef = useTourItem(SEARCH, 'nothing')
+      const helpRef = useTourItem(HELP, 'nothing')
+      return (
+        <>
+          <div ref={searchRef} />
+          <div ref={withdrawn ? undefined : helpRef} />
+        </>
+      )
+    }
+    drawn(registry, <Withdrawing />)
+    await settled()
+    expect(told).toEqual([['search']])
   })
 
   it('does nothing with no registry above it, as in a story', () => {

@@ -76,6 +76,12 @@ const Tab = ({ id, boxRef }: TabProps) => {
   return <div ref={forward} data-testid={id} />
 }
 
+// Once every microtask queued so far, and every one those queue, has run.
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
+
 const drawn = (registry: TourRegistry | null, page: ReactNode) =>
   render(<TourRegistryProvider value={registry}>{page}</TourRegistryProvider>)
 
@@ -631,7 +637,7 @@ describe('a look as the registry tells its listeners', () => {
         )}
       </TourClipBox>
     )
-    await Promise.resolve()
+    await settled()
     expect(looks).toEqual([[]])
   })
 
@@ -645,10 +651,9 @@ describe('a look as the registry tells its listeners', () => {
       </TourRegistryProvider>
     )
     const { rerender } = render(page('a'))
-    await Promise.resolve()
+    await settled()
     rerender(page('ab'))
-    await Promise.resolve()
-    await Promise.resolve()
+    await settled()
     expect(looks).toEqual([['first']])
   })
 })

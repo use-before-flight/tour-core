@@ -74,13 +74,17 @@ export const createTourRegistry = () => {
   const layers = new Set<{ readonly element: TourElement }>()
   const listeners = new Set<() => void>()
   let version = 0
-  let telling = false
   // LISTENERS HEAR ONCE REACT HAS FINISHED DRAWING, once for however many
   // changes: React hands a box's or a layer's ref its element after the
   // refs of the controls inside it, so a listener told at once would look
-  // at a control without the box that cuts it off. A listener that throws
-  // does not keep the rest from hearing: each is told, and then the first
-  // error is thrown.
+  // at a control without the box that cuts it off. They are told two
+  // microtasks after a change, so that every ref React took away in the
+  // task that made it, in a second drawing too, has let go first, a ref
+  // letting go one microtask after React takes it. Only the latest change
+  // tells, so a microtask that never runs (Jest's fake timers drop those
+  // they hold as they are cleared) leaves the next change to tell, rather
+  // than silencing the registry. A listener that throws does not keep the
+  // rest from hearing: each is told, and then the first error is thrown.
   const tell = () => {
     let failed: { readonly error: unknown } | null = null
     for (const listener of listeners) {
@@ -94,11 +98,11 @@ export const createTourRegistry = () => {
   }
   const changed = () => {
     version += 1
-    if (telling) return
-    telling = true
+    const at = version
     afterDrawing(() => {
-      telling = false
-      tell()
+      afterDrawing(() => {
+        if (at === version) tell()
+      })
     })
   }
   // Answers the way to unregister an entry, once.

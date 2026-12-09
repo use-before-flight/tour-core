@@ -2,13 +2,15 @@ import { useCallback, useState } from 'react';
 import { afterDrawing } from './tourRegistry.js';
 const createHold = () => {
     const held = new Map();
-    let settling = false;
+    // Only the latest call settles, for every element in doubt, so a
+    // microtask that never runs leaves the next call to settle.
+    let calls = 0;
     const settle = () => {
-        if (settling)
-            return;
-        settling = true;
+        calls += 1;
+        const call = calls;
         afterDrawing(() => {
-            settling = false;
+            if (call !== calls)
+                return;
             for (const [element, holding] of held) {
                 if (holding.doubt === 'gone' ||
                     (holding.doubt === 'unsure' && !element.isConnected)) {
