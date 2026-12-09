@@ -1,34 +1,99 @@
 import { useCallback, useState } from 'react'
+import { afterDrawing } from './tourRegistry.js'
 import type { TourElement } from './tourRegistry.js'
 
 // A REF THAT REGISTERS ITS ELEMENT, as `useTourItem`, `TourClipBox` and
 // `TourLayer` hand out. Handed an element, it registers it and answers the
-// way to unregister exactly that registration, which React calls as that
-// element goes; so one ref can be on two elements at once, as a box is
-// while an exit animation still draws the old one. Wrapped in a function
-// that answers nothing, it is handed null instead, and unregisters
-// everything it registered, since null does not say which element went;
-// so a ref handed on that way belongs on one element at a time.
+// way to unregister it, which React calls as that element goes; so one
+// ref can be on two elements at once, as a box is while an exit animation
+// still draws the old one. Passed on by a function that answers nothing,
+// it is handed null instead, which does not say which element went, so it
+// lets go of each element no longer on the page.
+//
+// It lets go once React has finished drawing, and not at all if it is
+// handed the element again by then. A function written anew at each
+// drawing has React take the ref from its element and hand it back every
+// time; were the registry told, a page that draws again whenever the
+// registry changes would never rest.
+//
+// Handed null, it keeps an element still on the page, so a function that
+// answers nothing and stops passing the ref on to an element still drawn
+// leaves its card registered: a card that should not show is made null.
 export type TourRef = (element: TourElement | null) => (() => void) | undefined
 
-export const useRegisteringRef = (
-  register: ((element: TourElement) => () => void) | null
-): TourRef => {
-  const [held] = useState(() => new Set<() => void>())
+type Register = (element: TourElement) => () => void
+
+type Holding = {
+  readonly register: Register
+  readonly unregister: () => void
+  readonly letGo: () => void
+  // Whether React has said the element may have gone: 'gone' when it
+  // called the way to unregister it, 'unsure' when it handed the ref null.
+  doubt: 'none' | 'gone' | 'unsure'
+}
+
+const createHold = () => {
+  const held = new Map<TourElement, Holding>()
+  let settling = false
+  const settle = () => {
+    if (settling) return
+    settling = true
+    afterDrawing(() => {
+      settling = false
+      for (const [element, holding] of held) {
+        if (
+          holding.doubt === 'gone' ||
+          (holding.doubt === 'unsure' && !element.isConnected)
+        ) {
+          held.delete(element)
+          holding.unregister()
+        } else {
+          holding.doubt = 'none'
+        }
+      }
+    })
+  }
+  return (
+    register: Register | null,
+    element: TourElement | null
+  ): (() => void) | undefined => {
+    if (element === null) {
+      for (const holding of held.values()) {
+        if (holding.doubt === 'none') holding.doubt = 'unsure'
+      }
+      settle()
+      return undefined
+    }
+    const holding = held.get(element)
+    if (holding !== undefined && holding.register === register) {
+      holding.doubt = 'none'
+      return holding.letGo
+    }
+    // Registered for a card this ref no longer declares.
+    if (holding !== undefined) {
+      held.delete(element)
+      holding.unregister()
+    }
+    if (register === null) return undefined
+    const next: Holding = {
+      register,
+      unregister: register(element),
+      letGo: () => {
+        if (held.get(element) !== next) return
+        next.doubt = 'gone'
+        settle()
+      },
+      doubt: 'none',
+    }
+    held.set(element, next)
+    return next.letGo
+  }
+}
+
+export const useRegisteringRef = (register: Register | null): TourRef => {
+  const [hold] = useState(createHold)
   return useCallback(
-    (element: TourElement | null) => {
-      if (element === null) {
-        for (const unregister of [...held]) unregister()
-        return undefined
-      }
-      if (register === null) return undefined
-      const registered = register(element)
-      const unregister = () => {
-        if (held.delete(unregister)) registered()
-      }
-      held.add(unregister)
-      return unregister
-    },
-    [held, register]
+    (element: TourElement | null) => hold(register, element),
+    [hold, register]
   )
 }

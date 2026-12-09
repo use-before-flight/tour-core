@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
+import { useRef, useSyncExternalStore } from 'react'
 import {
   createTourRegistry,
   ringRect,
   TourRegistryProvider,
   useTourItem,
 } from '../src/index.js'
-import type { TourCardSpec, TourRect, TourRegistry } from '../src/index.js'
+import type {
+  TourCardSpec,
+  TourRect,
+  TourRef,
+  TourRegistry,
+} from '../src/index.js'
 
 const SEARCH: TourCardSpec = {
   id: 'search',
@@ -20,13 +26,32 @@ const Control = ({ ring }: { ring?: 'nothing' | (() => TourRect | null) }) => {
   return <button ref={tourRef}>Search</button>
 }
 
+// A control whose ref is handed on by a function written anew at each
+// drawing, which answers nothing, so React hands it null as it draws again.
+const HandedOn = () => {
+  const tourRef = useTourItem(SEARCH)
+  return (
+    <button
+      ref={(element) => {
+        tourRef(element)
+      }}
+    >
+      Search
+    </button>
+  )
+}
+
+interface ChangingProps {
+  card: TourCardSpec | null
+}
+
 const drawn = (registry: TourRegistry | null, control: React.ReactNode) =>
   render(
     <TourRegistryProvider value={registry}>{control}</TourRegistryProvider>
   )
 
 describe('a control declaring its card', () => {
-  it('registers its card with its element while it is drawn, and no longer', () => {
+  it('registers its card with its element while it is drawn, and no longer', async () => {
     const registry = createTourRegistry()
     const { container, unmount } = drawn(registry, <Control />)
     const [item] = registry.items()
@@ -35,6 +60,7 @@ describe('a control declaring its card', () => {
     expect(item?.element === container.querySelector('button')).toBe(true)
     expect(item?.ring).toBe('element')
     unmount()
+    await Promise.resolve()
     expect(registry.items()).toEqual([])
   })
 
@@ -70,10 +96,121 @@ describe('a control declaring its card', () => {
     expect(item === undefined ? null : ringRect(item)).toEqual(second)
   })
 
-  it('registers and unregisters through a ref that hands it on and answers nothing', () => {
+  it('registers and unregisters through a ref that hands it on and answers nothing', async () => {
     const registry = createTourRegistry()
-    const HandedOn = () => {
+    const { unmount } = drawn(registry, <HandedOn />)
+    expect(registry.items()).toHaveLength(1)
+    unmount()
+    await Promise.resolve()
+    expect(registry.items()).toEqual([])
+  })
+
+  it('changes nothing in the registry as it is drawn again, its ref handed on by a function written anew', async () => {
+    const registry = createTourRegistry()
+    let heard = 0
+    registry.subscribe(() => {
+      heard += 1
+    })
+    const { rerender } = drawn(registry, <HandedOn />)
+    await Promise.resolve()
+    const version = registry.version()
+    heard = 0
+    for (let n = 0; n < 3; n += 1) {
+      rerender(
+        <TourRegistryProvider value={registry}>
+          <HandedOn />
+        </TourRegistryProvider>
+      )
+    }
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(registry.version()).toBe(version)
+    expect(heard).toBe(0)
+    expect(registry.items()).toHaveLength(1)
+  })
+
+  it('lets a page that draws again whenever the registry changes come to rest', () => {
+    const registry = createTourRegistry()
+    let drawings = 0
+    const Page = () => {
+      useSyncExternalStore(registry.subscribe, registry.version)
+      drawings += 1
+      return <HandedOn />
+    }
+    const { rerender } = drawn(registry, <Page />)
+    rerender(
+      <TourRegistryProvider value={registry}>
+        <Page />
+      </TourRegistryProvider>
+    )
+    expect(drawings).toBeLessThan(5)
+  })
+
+  it('keeps an element still on the page when handed null, and lets go once it has gone', async () => {
+    const registry = createTourRegistry()
+    let handedOn: TourRef | null = null
+    const Captured = () => {
       const tourRef = useTourItem(SEARCH)
+      handedOn = tourRef
+      return <button ref={tourRef}>Search</button>
+    }
+    const { container, unmount } = drawn(registry, <Captured />)
+    const button = container.querySelector('button')
+    if (handedOn === null || button === null) throw new Error('not drawn')
+    const tourRef: TourRef = handedOn
+    const version = registry.version()
+    tourRef(null)
+    await Promise.resolve()
+    expect(registry.items()).toHaveLength(1)
+    tourRef(button)
+    expect(registry.version()).toBe(version)
+    unmount()
+    await Promise.resolve()
+    expect(registry.items()).toEqual([])
+  })
+
+  it('registers once, and unregisters as it goes, through a function that hands it on and answers a cleanup', async () => {
+    const registry = createTourRegistry()
+    const Cleaned = () => {
+      const inputRef = useRef<HTMLButtonElement | null>(null)
+      const tourRef = useTourItem(SEARCH)
+      return (
+        <button
+          ref={(button) => {
+            inputRef.current = button
+            const unregister = tourRef(button)
+            return () => {
+              inputRef.current = null
+              unregister?.()
+            }
+          }}
+        >
+          Search
+        </button>
+      )
+    }
+    const { rerender, unmount } = drawn(registry, <Cleaned />)
+    const version = registry.version()
+    for (let n = 0; n < 2; n += 1) {
+      rerender(
+        <TourRegistryProvider value={registry}>
+          <Cleaned />
+        </TourRegistryProvider>
+      )
+    }
+    await Promise.resolve()
+    expect(registry.items()).toHaveLength(1)
+    expect(registry.version()).toBe(version)
+    unmount()
+    await Promise.resolve()
+    expect(registry.items()).toEqual([])
+  })
+
+  it('unregisters a card made null, or swapped for another, while its control is drawn', async () => {
+    const registry = createTourRegistry()
+    const HELP: TourCardSpec = { ...SEARCH, id: 'help' }
+    const Changing = ({ card }: ChangingProps) => {
+      const tourRef = useTourItem(card)
       return (
         <button
           ref={(element) => {
@@ -84,9 +221,17 @@ describe('a control declaring its card', () => {
         </button>
       )
     }
-    const { unmount } = drawn(registry, <HandedOn />)
-    expect(registry.items()).toHaveLength(1)
-    unmount()
+    const page = (card: TourCardSpec | null) => (
+      <TourRegistryProvider value={registry}>
+        <Changing card={card} />
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page(SEARCH))
+    rerender(page(HELP))
+    await Promise.resolve()
+    expect(registry.items().map(({ card }) => card.id)).toEqual(['help'])
+    rerender(page(null))
+    await Promise.resolve()
     expect(registry.items()).toEqual([])
   })
 

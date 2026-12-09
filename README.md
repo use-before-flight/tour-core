@@ -62,7 +62,20 @@ const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 
 `useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows.
 
-The ref answers the way to unregister its element, which React calls as the element goes, so one ref may be on two elements at once. To put it on an element with another ref, hand the element to both from a function of your own: `ref={(input) => { inputRef.current = input; cardRef(input) }}`. A function that answers nothing is handed `null` as the element goes, and so is the card's ref, which then lets go of everything it registered, since `null` does not say which element went; so a ref handed on that way belongs on one element at a time.
+The ref answers the way to unregister its element, which React calls as the element goes, so one ref may be on two elements at once. To put it on an element with another ref, hand the element to both from a function of your own. A function that answers nothing, `ref={(input) => { inputRef.current = input; cardRef(input) }}`, is handed `null` as the element goes, and so is the card's ref, which cannot tell from `null` which element went, so it lets go of each element no longer on the page. A function that answers a cleanup calls in it what the card's ref answered, since React calls the cleanup in place of handing the function `null`, and the card's ref would never hear that its element had gone:
+
+```tsx
+ref={(input) => {
+  inputRef.current = input
+  const unregister = cardRef(input)
+  return () => {
+    inputRef.current = null
+    unregister?.()
+  }
+}}
+```
+
+A ref lets go once React has finished drawing, and not at all if it is handed its element again by then, so a function written anew at each drawing changes nothing in the registry as the page draws again. In a React view transition, React can hand refs back up to half a second after taking them away, so a card showing whose ref was let go through a cleanup in that time is withdrawn. A card that should not show while its control is drawn is made `null`, rather than its ref withheld: withheld by a function that answers nothing, the ref is handed `null` and keeps its element, which is still on the page.
 
 Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
 

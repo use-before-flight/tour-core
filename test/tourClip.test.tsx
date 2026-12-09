@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -55,6 +56,25 @@ interface Props {
 const Control = ({ id }: Props) => (
   <div ref={useTourItem(CARDS[id] ?? null)} data-testid={id} />
 )
+
+interface TabProps {
+  id: string
+  boxRef: TourRef
+}
+
+// A view that hands its ref on through a function of its own that answers
+// nothing, made once for each view, as React Native's ScrollView does: so
+// a ref on two is handed null as one goes, and never handed the other
+// again.
+const Tab = ({ id, boxRef }: TabProps) => {
+  const forward = useMemo(
+    () => (element: HTMLDivElement | null) => {
+      boxRef(element)
+    },
+    [boxRef]
+  )
+  return <div ref={forward} data-testid={id} />
+}
 
 const drawn = (registry: TourRegistry | null, page: ReactNode) =>
   render(<TourRegistryProvider value={registry}>{page}</TourRegistryProvider>)
@@ -185,12 +205,14 @@ describe('a control inside the boxes the application names', () => {
     const control: TourElement = {
       getBoundingClientRect: () => at(200),
       compareDocumentPosition: () => 0,
+      isConnected: true,
     }
     const box: TourElement = {
       getBoundingClientRect: () => LIST,
       compareDocumentPosition: () => {
         throw new Error('asked whether it holds the control')
       },
+      isConnected: true,
     }
     const registry = createTourRegistry()
     registry.register({
@@ -318,7 +340,7 @@ describe('a control in a layer drawn over the page', () => {
     expect(due(registry)).toEqual(['side', 'menu'])
   })
 
-  it('is registered while it is drawn, and no longer', () => {
+  it('is registered while it is drawn, and no longer', async () => {
     const registry = createTourRegistry()
     const { unmount } = drawn(
       registry,
@@ -326,12 +348,13 @@ describe('a control in a layer drawn over the page', () => {
     )
     expect(registry.layers()).toHaveLength(1)
     unmount()
+    await Promise.resolve()
     expect(registry.layers()).toEqual([])
   })
 })
 
 describe('a clipping box', () => {
-  it('is registered while it is drawn, and no longer', () => {
+  it('is registered while it is drawn, and no longer', async () => {
     const registry = createTourRegistry()
     const { container, unmount } = drawn(
       registry,
@@ -340,10 +363,11 @@ describe('a clipping box', () => {
     expect(registry.clipBoxes()).toHaveLength(1)
     expect(registry.clipBoxes()[0] === container.firstElementChild).toBe(true)
     unmount()
+    await Promise.resolve()
     expect(registry.clipBoxes()).toEqual([])
   })
 
-  it('is registered and unregistered through a ref that hands it on', () => {
+  it('is registered and unregistered through a ref that hands it on', async () => {
     const registry = createTourRegistry()
     const { unmount } = drawn(
       registry,
@@ -359,6 +383,7 @@ describe('a clipping box', () => {
     )
     expect(registry.clipBoxes()).toHaveLength(1)
     unmount()
+    await Promise.resolve()
     expect(registry.clipBoxes()).toEqual([])
   })
 
@@ -390,7 +415,7 @@ describe('a clipping box', () => {
     expect(registry.version()).toBe(version)
   })
 
-  it('stays a box on the element still drawn when its ref is on two', () => {
+  it('stays a box on the element still drawn when its ref is on two', async () => {
     const registry = createTourRegistry()
     const page = (tabs: readonly string[]) => (
       <TourRegistryProvider value={registry}>
@@ -404,6 +429,25 @@ describe('a clipping box', () => {
     const { rerender } = render(page(['a']))
     rerender(page(['a', 'b']))
     rerender(page(['b']))
+    await Promise.resolve()
+    const b = document.querySelector('[data-testid="b"]')
+    expect(registry.clipBoxes()).toHaveLength(1)
+    expect(registry.clipBoxes()[0] === b).toBe(true)
+  })
+
+  it('stays a box on the element still drawn when its ref is handed on to two by functions that answer nothing', async () => {
+    const registry = createTourRegistry()
+    const page = (tabs: readonly string[]) => (
+      <TourRegistryProvider value={registry}>
+        <TourClipBox>
+          {(ref) => tabs.map((tab) => <Tab key={tab} id={tab} boxRef={ref} />)}
+        </TourClipBox>
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page(['a']))
+    rerender(page(['a', 'b']))
+    rerender(page(['b']))
+    await Promise.resolve()
     const b = document.querySelector('[data-testid="b"]')
     expect(registry.clipBoxes()).toHaveLength(1)
     expect(registry.clipBoxes()[0] === b).toBe(true)
@@ -414,6 +458,7 @@ describe('a clipping box', () => {
     const element: TourElement = {
       getBoundingClientRect: () => LIST,
       compareDocumentPosition: () => 0,
+      isConnected: true,
     }
     const first = registry.registerClipBox(element)
     const second = registry.registerClipBox(element)
@@ -434,7 +479,7 @@ describe('a clipping box', () => {
 })
 
 describe('an element that is a clipping box and a control with a card', () => {
-  it('is both while it is drawn, and neither once it has gone, its refs handed on by a function', () => {
+  it('is both while it is drawn, and neither once it has gone, its refs handed on by a function', async () => {
     const List = () => {
       const cardRef = useTourItem(CARDS.first ?? null)
       return (
@@ -462,6 +507,7 @@ describe('an element that is a clipping box and a control with a card', () => {
       expect(registry.clipBoxes()).toHaveLength(1)
       expect(registry.items()).toHaveLength(1)
       unmount()
+      await Promise.resolve()
     }
     expect(registry.clipBoxes()).toEqual([])
     expect(registry.items()).toEqual([])
@@ -519,7 +565,7 @@ describe('a look as the registry tells its listeners', () => {
     expect(looks).toEqual([[]])
   })
 
-  it('finds a control still there when its ref is handed it again as it is drawn again', async () => {
+  it('is not told when a control is drawn again, its ref handed it again', async () => {
     const registry = createTourRegistry()
     const looks: string[][] = []
     registry.subscribe(() => looks.push(due(registry)))
@@ -532,6 +578,7 @@ describe('a look as the registry tells its listeners', () => {
     await Promise.resolve()
     rerender(page('ab'))
     await Promise.resolve()
-    expect(looks).toEqual([['first'], ['first']])
+    await Promise.resolve()
+    expect(looks).toEqual([['first']])
   })
 })

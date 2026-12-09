@@ -1,3 +1,5 @@
 import type { TourElement } from './tourRegistry.js';
 export type TourRef = (element: TourElement | null) => (() => void) | undefined;
-export declare const useRegisteringRef: (register: ((element: TourElement) => () => void) | null) => TourRef;
+type Register = (element: TourElement) => () => void;
+export declare const useRegisteringRef: (register: Register | null) => TourRef;
+export {};

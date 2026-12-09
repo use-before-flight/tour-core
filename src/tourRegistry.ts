@@ -13,14 +13,15 @@ export type TourRect = {
 }
 
 // WHAT A CARD IS PLACED BY: an element that can say where it is on the
-// screen and whether another comes before or after it in the page, or
-// holds it. A browser's element has both, and so has React Native's.
-// Each takes only its own kind of node to compare with, which this cannot
-// name without naming one of them; the registry only ever hands it
-// another registered element.
+// screen, whether another comes before or after it in the page, or holds
+// it, and whether it is on the page at all. A browser's element says all
+// three, and so does React Native's. Each takes only its own kind of node
+// to compare with, which this cannot name without naming one of them; the
+// registry only ever hands it another registered element.
 export interface TourElement {
   getBoundingClientRect(): TourRect
   compareDocumentPosition(other: object): number
+  readonly isConnected: boolean
 }
 
 // WHAT THE CARD RINGS: its element (the usual case); nothing, standing in
@@ -39,6 +40,14 @@ export type TourItem = {
 // uses beyond the language, which every platform it runs on has.
 declare const queueMicrotask: (callback: () => void) => void
 
+// ONCE REACT HAS FINISHED DRAWING: in a microtask, which runs once the
+// task that drew the page is done. React draws in one task, taking refs
+// from their elements and then handing refs to elements, save in a view
+// transition, where it may hand them back up to half a second later.
+export const afterDrawing = (callback: () => void): void => {
+  queueMicrotask(callback)
+}
+
 export const createTourRegistry = () => {
   const items = new Set<TourItem>()
   // One entry a registration, so an element named twice stays a box until
@@ -49,17 +58,15 @@ export const createTourRegistry = () => {
   const listeners = new Set<() => void>()
   let version = 0
   let telling = false
-  // LISTENERS HEAR ONCE REACT HAS FINISHED DRAWING, in a microtask, once
-  // for however many changes: React attaches a box's or a layer's ref
-  // after the refs of the controls inside it, and a ref passed on by a new
-  // function at each drawing is handed null and then its element again. A
-  // listener told at once would look at a control without the box that
-  // cuts it off, or find a control gone that is still drawn.
+  // LISTENERS HEAR ONCE REACT HAS FINISHED DRAWING, once for however many
+  // changes: React hands a box's or a layer's ref its element after the
+  // refs of the controls inside it, so a listener told at once would look
+  // at a control without the box that cuts it off.
   const changed = () => {
     version += 1
     if (telling) return
     telling = true
-    queueMicrotask(() => {
+    afterDrawing(() => {
       telling = false
       for (const listener of listeners) listener()
     })
