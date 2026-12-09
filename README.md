@@ -94,27 +94,28 @@ import {
   dueCards,
   TOUR_LOOK_MS,
 } from 'tour-core'
-import type { TourShowing, TourSight } from 'tour-core'
+import type { TourEvent, TourShowing, TourSight } from 'tour-core'
 
 let showing: TourShowing | null = null
 
-const look = (sight: TourSight) => {
+// 'look' at every look; 'next' or 'skip' as Next or Skip is pressed.
+const decide = (sight: TourSight, event: TourEvent) => {
   const due = dueCards(registry.items(), seen, sight)
   const decision = decideTour(
     showing,
     due.map(({ card }) => card),
-    'look'
+    event
   )
   // decision.kind: 'stay'; 'show', with decision.showing; or 'end'.
   // decision.marks, but for 'stay': the cards to mark seen, cardsSeen(decision.marks)
 }
 
-look(clipSight(windowSize, registry)) // or another measure, made for this look
+decide(clipSight(windowSize, registry), 'look') // or another measure, made for this look
 ```
 
 A look runs outside React, as the registry tells its listeners and on the look timer, so no error boundary catches what it throws: on the web the error reaches `window.onerror` and the page carries on, but in a React Native release build an error thrown there is fatal and closes the app, unless the application handles fatal errors itself. So catch round the look, and report the error your own way. The registry tells every listener, though one throws, and then throws the first error.
 
-When Next or Skip is pressed, decide at once: `decideTour(showing, due, 'next')` or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
+When Next or Skip is pressed, decide at once, by a measure made then: `decide(clipSight(windowSize, registry), 'next')`, or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
 
 While a card shows, ask `showingRect(registry.items(), id, sight)` at every frame what it rings now, and move the card with it, since a card can show while the page is still moving: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 
