@@ -17,16 +17,41 @@ export const isInSight = (rect, part) => part !== null &&
     (rect.width > 0 || rect.height > 0) &&
     part.width + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.width) &&
     part.height + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.height);
-// Where two rectangles overlap; null when they do not touch.
-export const overlap = (a, b) => {
-    const left = Math.max(a.left, b.left);
-    const top = Math.max(a.top, b.top);
-    const right = Math.min(a.left + a.width, b.left + b.width);
-    const bottom = Math.min(a.top + a.height, b.top + b.height);
-    if (right < left || bottom < top)
-        return null;
-    return { left, top, width: right - left, height: bottom - top };
+// The stretch two spans share, each holding its start and not its end,
+// as `overlap` has it.
+const shared = (aStart, aLength, bStart, bLength) => {
+    const start = Math.max(aStart, bStart);
+    const end = Math.min(aStart + aLength, bStart + bLength);
+    if (start < end)
+        return { start, length: end - start };
+    // Spans that only touch share nothing; but a span with no length, a
+    // point, is shared with a span that holds it.
+    const point = start === end &&
+        ((aLength === 0 && start < bStart + bLength) ||
+            (bLength === 0 && start < aStart + aLength));
+    return point ? { start, length: 0 } : null;
 };
+// Where two rectangles overlap; null where they do not. Each holds its
+// left and top edges and not its right and bottom, so two that only touch
+// do not overlap, and a control lying against the window's right edge or
+// foot is outside it. A rectangle with no width, or no height, is a line,
+// which holds the one edge it has.
+export const overlap = (a, b) => {
+    const across = shared(a.left, a.width, b.left, b.width);
+    const down = shared(a.top, a.height, b.top, b.height);
+    if (across === null || down === null)
+        return null;
+    return {
+        left: across.start,
+        top: down.start,
+        width: across.length,
+        height: down.length,
+    };
+};
+// Whether a span holds all of another, as `overlap` has it.
+export const enclosesSpan = (start, length, partStart, partLength) => partStart >= start &&
+    partStart + partLength <= start + length &&
+    partStart < start + length;
 // THE PART INSIDE THE WINDOW, the simplest measure: for an application
 // where nothing but the window's edge hides a control, and the start of
 // one that measures more. `screen` is the window's size: the whole

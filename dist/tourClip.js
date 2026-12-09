@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useRegisteringRef } from './tourRef.js';
-import { overlap, windowSight } from './tourSight.js';
+import { enclosesSpan, overlap, windowSight } from './tourSight.js';
 import { useTourRegistry } from './useTourItem.js';
 // A BOX THAT CUTS OFF WHAT LIES OUTSIDE IT, such as a scroll view:
 //
@@ -43,10 +43,8 @@ const holds = (outer, inner) => (outer.compareDocumentPosition(inner) & CONTAINE
 // them, drawing the control outside the box.
 const cuts = (box, control, layers) => holds(box, control) &&
     !layers.some((layer) => holds(box, layer) && (layer === control || holds(layer, control)));
-const encloses = (box, part) => part.left >= box.left &&
-    part.top >= box.top &&
-    part.left + part.width <= box.left + box.width &&
-    part.top + part.height <= box.top + box.height;
+const encloses = (box, part) => enclosesSpan(box.left, box.width, part.left, part.width) &&
+    enclosesSpan(box.top, box.height, part.top, part.height);
 // THE PART INSIDE THE WINDOW AND EVERY CLIPPING BOX THAT HOLDS THE
 // CONTROL: the measure of sight for an application that names its boxes
 // and layers, given the registry. It sees nothing drawn over a control,

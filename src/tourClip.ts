@@ -4,7 +4,7 @@ import type { TourSize } from './tourPlacement.js'
 import { useRegisteringRef } from './tourRef.js'
 import type { TourRef } from './tourRef.js'
 import type { TourElement, TourRect, TourRegistry } from './tourRegistry.js'
-import { overlap, windowSight } from './tourSight.js'
+import { enclosesSpan, overlap, windowSight } from './tourSight.js'
 import type { TourSight } from './tourSight.js'
 import { useTourRegistry } from './useTourItem.js'
 
@@ -93,10 +93,8 @@ const cuts = (
   )
 
 const encloses = (box: TourRect, part: TourRect): boolean =>
-  part.left >= box.left &&
-  part.top >= box.top &&
-  part.left + part.width <= box.left + box.width &&
-  part.top + part.height <= box.top + box.height
+  enclosesSpan(box.left, box.width, part.left, part.width) &&
+  enclosesSpan(box.top, box.height, part.top, part.height)
 
 // THE PART INSIDE THE WINDOW AND EVERY CLIPPING BOX THAT HOLDS THE
 // CONTROL: the measure of sight for an application that names its boxes

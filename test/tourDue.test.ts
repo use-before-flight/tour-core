@@ -216,6 +216,31 @@ describe('a card is due only while its control is in sight', () => {
     expect(ids(reg)).toEqual(['rule', 'bar'])
   })
 
+  it("leaves out a line lying against the window's right edge or foot", () => {
+    const reg = registry()
+    add(
+      reg,
+      card('rule'),
+      element({ left: 1000, top: 20, width: 0, height: 100 })
+    )
+    add(
+      reg,
+      card('bar'),
+      element({ left: 10, top: 800, width: 100, height: 0 })
+    )
+    expect(ids(reg)).toEqual([])
+  })
+
+  it("leaves out a control under a point across that only touches the window's edge from outside", () => {
+    const reg = registry()
+    add(
+      reg,
+      card('hairline'),
+      element({ left: -0.5, top: 20, width: 0.5, height: 20 })
+    )
+    expect(ids(reg)).toEqual([])
+  })
+
   it('needs all of a control smaller than 44 points', () => {
     const reg = registry()
     add(reg, card('star'), element(atFoot(23, 24)))

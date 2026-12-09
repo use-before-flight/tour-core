@@ -168,6 +168,23 @@ describe('a control inside the boxes the application names', () => {
     expect(due(registry)).toEqual([])
   })
 
+  it('is cut off by its box when it is a line lying against its right edge', () => {
+    const registry = createTourRegistry()
+    drawn(
+      registry,
+      <TourClipBox>
+        {(ref) => (
+          <div ref={ref} data-testid="list">
+            <Control id="first" />
+          </div>
+        )}
+      </TourClipBox>
+    )
+    place('list', LIST)
+    place('first', { left: 400, top: 200, width: 0, height: 40 })
+    expect(due(registry)).toEqual([])
+  })
+
   it('is not cut off by a box that does not hold it', () => {
     const registry = createTourRegistry()
     drawn(
