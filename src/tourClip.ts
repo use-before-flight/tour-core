@@ -17,8 +17,8 @@ import { useTourRegistry } from './useTourItem.js'
 // drawn, not where in React a control declares its card: a control that
 // declares its card in the component that draws the box is cut off by it
 // as one drawn further in is, and one drawn through a portal outside the
-// box's element is not. Content drawn over the page while it stays inside
-// a box in the tree is named as a layer.
+// box's element is not. Content the box does not cut off though its
+// element holds it is named as a layer.
 
 export interface TourClipBoxProps {
   // Draws the box, putting the ref it is handed on the box's own element.
@@ -50,12 +50,16 @@ export interface TourLayerProps {
   children: (ref: TourRef) => ReactNode
 }
 
-// A LAYER DRAWN OVER THE PAGE, whose content is drawn outside the boxes
-// that hold it in the tree: React Native draws a Modal's content in a
-// window of its own, and a browser draws an element with position: fixed,
-// or one in the top layer (a dialog opened with showModal, a popover),
-// outside its scroll box. A box that holds the layer does not cut off
-// what the layer holds; a box inside the layer still does.
+// A LAYER: content the boxes that hold it in the tree do not cut off.
+// React Native draws a Modal's content in a window of its own. A browser
+// clips content by its containing block, not by the element that holds
+// it, so a box does not clip an element in the top layer (a dialog opened
+// with showModal, a popover), one with position: fixed, or one with
+// position: absolute whose positioned ancestor lies outside the box; but
+// it does clip one whose containing block lies inside it, such as an
+// element with position: fixed inside a transformed one. A box that holds
+// the layer does not cut off what the layer holds; a box inside the layer
+// still does.
 //
 //   <Modal><TourLayer>{(ref) => <View ref={ref}>…</View>}</TourLayer></Modal>
 //

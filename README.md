@@ -142,7 +142,7 @@ An element that is a clipping box and also a control with a card takes both refs
 
 The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. A box cuts off its content at its border box, so the few points of a control under its border, or under a classic scrollbar (a browser's on Windows and Linux), count as in sight. Boxes nest: a control is cut off by every box that holds it. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
 
-Content drawn over the page from inside a box, which the box does not cut off though its element holds it, is a layer: a React Native `Modal`'s content, which it draws in a window of its own; and on the web, an element with `position: fixed`, or one in the top layer, such as a dialog opened with `showModal` or a popover. Wrap it in `TourLayer`:
+Content that a box does not cut off though its element holds it is a layer. In React Native, that is a `Modal`'s content, which it draws in a window of its own. A browser clips content by its containing block, not by the element that holds it, so on the web it is content whose containing block lies outside the box: an element in the top layer, such as a dialog opened with `showModal` or a popover; an element with `position: fixed`; and one with `position: absolute` whose nearest positioned ancestor lies outside the box. An element with `position: fixed` inside one with a transform, a filter or `contain: paint`, among other properties, takes that one as its containing block instead; where that lies inside the box, the box clips it, and it is not a layer. Wrap a layer in `TourLayer`:
 
 ```tsx
 import { TourLayer } from 'tour-core'
@@ -152,7 +152,7 @@ import { TourLayer } from 'tour-core'
 </Modal>
 ```
 
-A box that holds the layer does not cut off what the layer holds; a box inside the layer still does. A layer hides nothing beneath it: `clipSight` does not see what it covers, so while a dialog or a sheet hides the page, the application does not look. The tour's own layer, on top while a card shows, is not one to name.
+A box that holds the layer does not cut off what the layer holds; a box inside the layer still does. So content that one box holding it clips and another does not, such as an element with `position: absolute` whose positioned ancestor lies between two scroll boxes, is cut off by both if it is not named a layer and by neither if it is: draw it through a portal outside both boxes instead. A layer hides nothing beneath it: `clipSight` does not see what it covers, so while a dialog or a sheet hides the page, the application does not look. The tour's own layer, on top while a card shows, is not one to name.
 
 ## Working on it
 
