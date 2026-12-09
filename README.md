@@ -25,7 +25,7 @@ The built files are committed, so nothing is built on install.
 - **Record**: for each card seen, the revision seen. One mark, whether the user read the card or skipped past it.
 - **Point**: the unit React Native measures in; a CSS pixel on the web.
 - **Measure of sight**: a function the application hands in that answers the part of a control the user can see, or `null` for none. See "Measuring what is in sight" below.
-- **In sight**: at least 44 points of the control can be seen across and 44 down (`TOUR_IN_SIGHT`), or all of it in a direction where it is smaller than that, by the application's measure of sight. A sliver at the window's edge is not enough. A control with no size is never in sight; a card that rings nothing is in sight while it is registered.
+- **In sight**: at least 44 points of the control can be seen across and 44 down (`TOUR_IN_SIGHT`), or all of it in a direction where it is smaller than that, by the application's measure of sight; short by less than a point still counts, since a browser can lose that much to rounding. A sliver at the window's edge is not enough. A control with no size is never in sight; a card that rings nothing is in sight while it is registered.
 - **Due**: unseen, in sight, and its condition holds.
 - **Ring**: what a card rings is always the whole control, even where part of it is out of sight. What is in sight decides only whether the card is due.
 - **Page order**: the order the page draws the cards' elements, an element before everything inside it. A browser's element and React Native's (0.82 onwards) both say it, through `compareDocumentPosition`.

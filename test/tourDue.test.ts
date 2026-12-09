@@ -237,6 +237,27 @@ describe('a card is due only while its control is in sight', () => {
     expect(ids(reg)).toEqual(['star'])
   })
 
+  // At a zoom of 1.1, a browser answers the window as 1000 by 801 whole
+  // pixels, and places a footer fixed to its foot from 761.167 to 801.167,
+  // and a button 44 wide fixed to its right edge from 956.083 to 1000.083.
+  it("counts a control flush with the window's edge that a browser places a fraction past it", () => {
+    const reg = registry()
+    add(
+      reg,
+      card('footer'),
+      element({ left: 0, top: 761.167, width: 1000, height: 40 })
+    )
+    add(
+      reg,
+      card('menu'),
+      element({ left: 956.083, top: 0, width: 44, height: 44 })
+    )
+    expect(ids(reg, {}, windowSight({ width: 1000, height: 801 }))).toEqual([
+      'footer',
+      'menu',
+    ])
+  })
+
   it('takes the window from a size that answers through getters, and only its size', () => {
     const reg = registry()
     add(reg, card('search'), element(SIZED))

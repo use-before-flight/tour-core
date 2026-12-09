@@ -22,10 +22,13 @@ export type TourSight = (item: TourItem, rect: TourRect) => TourRect | null
 // ring the user cannot see.
 export const TOUR_IN_SIGHT = 44
 
-// What finding a part by taking one edge from another can lose: a
-// control wholly in sight must not fall short of its own size by a
-// rounding error.
-const ROUNDING = 0.01
+// What measuring can lose. A browser answers the window's size in whole
+// pixels and places elements at fractions of one, so a control flush with
+// the window's right edge or foot can reach up to a pixel past it; and
+// finding a part by taking one edge from another loses a hair more. So a
+// part counts while it falls short by less than a point, and 43 points of
+// a large control still do not.
+const ROUNDING = 1
 
 // IN SIGHT: at least 44 points of it across and 44 down, or all of it in
 // a direction where it is smaller. A control with neither width nor
@@ -33,8 +36,8 @@ const ROUNDING = 0.01
 export const isInSight = (rect: TourRect, part: TourRect | null): boolean =>
   part !== null &&
   (rect.width > 0 || rect.height > 0) &&
-  part.width + ROUNDING >= Math.min(TOUR_IN_SIGHT, rect.width) &&
-  part.height + ROUNDING >= Math.min(TOUR_IN_SIGHT, rect.height)
+  part.width + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.width) &&
+  part.height + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.height)
 
 // Where two rectangles overlap; null when they do not touch.
 export const overlap = (a: TourRect, b: TourRect): TourRect | null => {
