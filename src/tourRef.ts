@@ -16,9 +16,13 @@ import type { TourElement } from './tourRegistry.js'
 // time; were the registry told, a page that draws again whenever the
 // registry changes would never rest.
 //
-// Handed null, it keeps an element still on the page, so a function that
-// answers nothing and stops passing the ref on to an element still drawn
-// leaves its card registered: a card that should not show is made null.
+// Handed null, it keeps an element still on the page: one that a function
+// answering nothing has stopped passing it on to, so a card that should
+// not show is made null; and one React has hidden (an Activity set hidden,
+// a Suspense boundary showing its fallback again), which React hands it
+// again as it shows the content, and tells it nothing of as it removes
+// the content. The registry leaves out an element once it has left the
+// page.
 export type TourRef = (element: TourElement | null) => (() => void) | undefined
 
 type Register = (element: TourElement) => () => void

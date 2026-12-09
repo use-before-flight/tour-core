@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
-import { useMemo } from 'react'
+import { Activity, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -492,6 +492,31 @@ describe('a clipping box', () => {
       <TourClipBox>{(ref) => <div ref={ref}>list</div>}</TourClipBox>
     )
     expect(container.textContent).toBe('list')
+  })
+})
+
+describe('a box and a layer React hid and then removed', () => {
+  it('are let go of, their refs handed on by functions that answer nothing', async () => {
+    const registry = createTourRegistry()
+    const page = (mode: 'visible' | 'hidden' | 'gone') => (
+      <TourRegistryProvider value={registry}>
+        {mode === 'gone' ? null : (
+          <Activity mode={mode}>
+            <TourClipBox>{(ref) => <Tab id="box" boxRef={ref} />}</TourClipBox>
+            <TourLayer>{(ref) => <Tab id="layer" boxRef={ref} />}</TourLayer>
+          </Activity>
+        )}
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page('visible'))
+    rerender(page('hidden'))
+    await Promise.resolve()
+    expect(registry.clipBoxes()).toHaveLength(1)
+    expect(registry.layers()).toHaveLength(1)
+    rerender(page('gone'))
+    await Promise.resolve()
+    expect(registry.clipBoxes()).toEqual([])
+    expect(registry.layers()).toEqual([])
   })
 })
 

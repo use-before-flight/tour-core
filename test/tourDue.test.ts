@@ -454,6 +454,24 @@ describe("the page's registry", () => {
     expect(heard).toBe(2)
   })
 
+  it('leaves out, and forgets, a card, box or layer whose element has left the page', () => {
+    const reg = registry()
+    const gone = element(SIZED)
+    add(reg, card('search'), gone)
+    reg.registerClipBox(gone)
+    reg.registerLayer(gone)
+    const version = reg.version()
+    gone.remove()
+    expect(reg.items()).toEqual([])
+    expect(reg.clipBoxes()).toEqual([])
+    expect(reg.layers()).toEqual([])
+    expect(reg.version()).toBe(version)
+    root.append(gone)
+    expect(reg.items()).toEqual([])
+    expect(reg.clipBoxes()).toEqual([])
+    expect(reg.layers()).toEqual([])
+  })
+
   it('tells every listener though one throws, and then throws its error', () => {
     const reg = registry()
     const heard: string[] = []

@@ -5,6 +5,22 @@
 export const afterDrawing = (callback) => {
     queueMicrotask(callback);
 };
+// THE ENTRIES WHOSE ELEMENT IS ON THE PAGE, forgetting the rest. React
+// tells a ref nothing as it removes content it had already hidden (an
+// Activity set hidden, a Suspense boundary showing its fallback again),
+// and a ref handed on by a function that answers nothing keeps an element
+// it is handed null for while hidden, which is still on the page; so an
+// element can leave with no one to unregister it.
+const onPage = (entries) => {
+    const kept = [];
+    for (const entry of entries) {
+        if (entry.element.isConnected)
+            kept.push(entry);
+        else
+            entries.delete(entry);
+    }
+    return kept;
+};
 export const createTourRegistry = () => {
     const items = new Set();
     // One entry a registration, so an element named twice stays a box until
@@ -59,7 +75,7 @@ export const createTourRegistry = () => {
             return add(items, item);
         },
         items() {
-            return [...items];
+            return onPage(items);
         },
         // A CLIPPING BOX: a view that cuts off whatever of its content lies
         // outside it, such as a scroll view, for `clipSight`. Answers the way
@@ -68,7 +84,7 @@ export const createTourRegistry = () => {
             return add(boxes, { element });
         },
         clipBoxes() {
-            return [...new Set([...boxes].map((box) => box.element))];
+            return [...new Set(onPage(boxes).map((box) => box.element))];
         },
         // A LAYER: content drawn over the page, outside the boxes that hold it.
         // Answers the way to unregister.
@@ -76,10 +92,12 @@ export const createTourRegistry = () => {
             return add(layers, { element });
         },
         layers() {
-            return [...new Set([...layers].map((layer) => layer.element))];
+            return [...new Set(onPage(layers).map((layer) => layer.element))];
         },
         // Changes with every registration and unregistration, of a card, a
-        // box or a layer.
+        // box or a layer; not as an entry is forgotten, which changes nothing
+        // the registry answers, since it was left out from the moment its
+        // element left the page.
         version() {
             return version;
         },

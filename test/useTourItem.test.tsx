@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { render } from '@testing-library/react'
-import { useRef, useSyncExternalStore } from 'react'
+import { Activity, useRef, useSyncExternalStore } from 'react'
 import {
   createTourRegistry,
   ringRect,
@@ -233,6 +233,43 @@ describe('a control declaring its card', () => {
     rerender(page(null))
     await Promise.resolve()
     expect(registry.items()).toEqual([])
+  })
+
+  it('lets go of a control React hid and then removed, its ref handed on by a function that answers nothing', async () => {
+    const registry = createTourRegistry()
+    const page = (mode: 'visible' | 'hidden' | 'gone') => (
+      <TourRegistryProvider value={registry}>
+        {mode === 'gone' ? null : (
+          <Activity mode={mode}>
+            <HandedOn />
+          </Activity>
+        )}
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page('visible'))
+    rerender(page('hidden'))
+    await Promise.resolve()
+    expect(registry.items()).toHaveLength(1)
+    rerender(page('gone'))
+    await Promise.resolve()
+    expect(registry.items()).toEqual([])
+  })
+
+  it('lets go of a card that rings nothing while React hides its control, its ref given directly, and registers it again as React shows it', async () => {
+    const registry = createTourRegistry()
+    const page = (mode: 'visible' | 'hidden') => (
+      <TourRegistryProvider value={registry}>
+        <Activity mode={mode}>
+          <Control ring="nothing" />
+        </Activity>
+      </TourRegistryProvider>
+    )
+    const { rerender } = render(page('visible'))
+    rerender(page('hidden'))
+    await Promise.resolve()
+    expect(registry.items()).toEqual([])
+    rerender(page('visible'))
+    expect(registry.items()).toHaveLength(1)
   })
 
   it('does nothing with no registry above it, as in a story', () => {
