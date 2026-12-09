@@ -18,7 +18,22 @@ export const createTourRegistry = () => {
     // LISTENERS HEAR ONCE REACT HAS FINISHED DRAWING, once for however many
     // changes: React hands a box's or a layer's ref its element after the
     // refs of the controls inside it, so a listener told at once would look
-    // at a control without the box that cuts it off.
+    // at a control without the box that cuts it off. A listener that throws
+    // does not keep the rest from hearing: each is told, and then the first
+    // error is thrown.
+    const tell = () => {
+        let failed = null;
+        for (const listener of listeners) {
+            try {
+                listener();
+            }
+            catch (error) {
+                failed ??= { error };
+            }
+        }
+        if (failed !== null)
+            throw failed.error;
+    };
     const changed = () => {
         version += 1;
         if (telling)
@@ -26,8 +41,7 @@ export const createTourRegistry = () => {
         telling = true;
         afterDrawing(() => {
             telling = false;
-            for (const listener of listeners)
-                listener();
+            tell();
         });
     };
     // Answers the way to unregister an entry, once.

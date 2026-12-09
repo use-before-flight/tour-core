@@ -395,6 +395,31 @@ describe("the page's registry", () => {
     expect(heard).toBe(2)
   })
 
+  it('tells every listener though one throws, and then throws its error', () => {
+    const reg = registry()
+    const heard: string[] = []
+    reg.subscribe(() => {
+      heard.push('first')
+      throw new Error('a look failed')
+    })
+    reg.subscribe(() => {
+      heard.push('second')
+    })
+    const queued: (() => void)[] = []
+    const queueMicrotask = globalThis.queueMicrotask
+    globalThis.queueMicrotask = (callback) => {
+      queued.push(callback)
+    }
+    try {
+      add(reg, card('search'), element(SIZED))
+    } finally {
+      globalThis.queueMicrotask = queueMicrotask
+    }
+    expect(queued).toHaveLength(1)
+    expect(() => queued[0]?.()).toThrow('a look failed')
+    expect(heard).toEqual(['first', 'second'])
+  })
+
   it('tells its listeners of boxes and layers too', async () => {
     const reg = registry()
     let heard = 0
