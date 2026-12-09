@@ -10,11 +10,13 @@ export const TOUR_IN_SIGHT = 44;
 // part counts while it falls short by less than a point, and 43 points of
 // a large control still do not.
 const ROUNDING = 1;
+// A control with neither width nor height (a browser's element that is
+// not displayed) is never in sight.
+export const hasSize = (rect) => rect.width > 0 || rect.height > 0;
 // IN SIGHT: at least 44 points of it across and 44 down, or all of it in
-// a direction where it is smaller. A control with neither width nor
-// height (a browser's element that is not displayed) is never in sight.
+// a direction where it is smaller.
 export const isInSight = (rect, part) => part !== null &&
-    (rect.width > 0 || rect.height > 0) &&
+    hasSize(rect) &&
     part.width + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.width) &&
     part.height + ROUNDING > Math.min(TOUR_IN_SIGHT, rect.height);
 // The stretch two spans share, each holding its start and not its end,

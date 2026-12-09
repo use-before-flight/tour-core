@@ -1,7 +1,7 @@
 import { isUnseen } from './tourRecord.js'
 import type { TourSeen } from './tourRecord.js'
 import type { TourElement, TourItem, TourRect } from './tourRegistry.js'
-import { isInSight } from './tourSight.js'
+import { hasSize, isInSight } from './tourSight.js'
 import type { TourSight } from './tourSight.js'
 import type { TourCardSpec } from './tourSpec.js'
 
@@ -31,11 +31,14 @@ type Sighted = { readonly item: TourItem; readonly rect: TourRect | null }
 
 // The whole rectangle an item rings while it is in sight, null while it
 // rings nothing (which has no part to see, so counts as in sight for as
-// long as it is registered), and undefined while it is out of sight.
+// long as it is registered), and undefined while it is out of sight. A
+// control with no size is not measured, since it can never be in sight,
+// and a hidden control stays unseen, so is asked after at every look.
 const sighted = (item: TourItem, sight: TourSight): Sighted | undefined => {
   if (item.ring === 'nothing') return { item, rect: null }
   const rect = ringRect(item)
-  if (rect === null || !isInSight(rect, sight(item, rect))) return undefined
+  if (rect === null || !hasSize(rect)) return undefined
+  if (!isInSight(rect, sight(item, rect))) return undefined
   return { item, rect }
 }
 

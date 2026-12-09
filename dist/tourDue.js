@@ -1,5 +1,5 @@
 import { isUnseen } from './tourRecord.js';
-import { isInSight } from './tourSight.js';
+import { hasSize, isInSight } from './tourSight.js';
 // WHICH CARDS ARE DUE, AND IN WHAT ORDER. Due: unseen, its condition, if
 // it has one, holds, and its control is in sight, by the application's
 // measure of sight. In page order: the order the page draws its
@@ -21,12 +21,16 @@ export const ringRect = (item) => {
 const isWanted = (card, seen) => isUnseen(card, seen) && (card.when === undefined || card.when(seen));
 // The whole rectangle an item rings while it is in sight, null while it
 // rings nothing (which has no part to see, so counts as in sight for as
-// long as it is registered), and undefined while it is out of sight.
+// long as it is registered), and undefined while it is out of sight. A
+// control with no size is not measured, since it can never be in sight,
+// and a hidden control stays unseen, so is asked after at every look.
 const sighted = (item, sight) => {
     if (item.ring === 'nothing')
         return { item, rect: null };
     const rect = ringRect(item);
-    if (rect === null || !isInSight(rect, sight(item, rect)))
+    if (rect === null || !hasSize(rect))
+        return undefined;
+    if (!isInSight(rect, sight(item, rect)))
         return undefined;
     return { item, rect };
 };

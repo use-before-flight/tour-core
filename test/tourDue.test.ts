@@ -295,6 +295,19 @@ describe('a card is due only while its control is in sight', () => {
     expect(ids(reg, {}, windowSight(viewport))).toEqual(['search'])
   })
 
+  it('does not measure a control with no size', () => {
+    const reg = registry()
+    add(reg, card('hidden'), element(NO_SIZE))
+    add(reg, card('search'), element(SIZED))
+    const measured: string[] = []
+    const counting: TourSight = (item, rect) => {
+      measured.push(item.card.id)
+      return IN_WINDOW(item, rect)
+    }
+    expect(ids(reg, {}, counting)).toEqual(['search'])
+    expect(measured).toEqual(['search'])
+  })
+
   it("follows the application's own measure of sight", () => {
     const reg = registry()
     add(reg, card('covered'), element({ ...SIZED, top: 300 }))
