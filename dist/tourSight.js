@@ -3,9 +3,10 @@
 // sliver along the window's edge is not enough to start a card whose
 // ring the user cannot see.
 export const TOUR_IN_SIGHT = 44;
-// What measuring can lose. A browser answers the window's size in whole
-// pixels and places elements at fractions of one, so a control flush with
-// the window's right edge or foot can reach up to a pixel past it; and
+// What measuring can lose. A browser's usual measures of its window, the
+// root element's client size and the window's inner size, are whole
+// pixels, while it places elements at fractions of one, so a control flush
+// with the window's right edge or foot can reach up to a pixel past it; and
 // finding a part by taking one edge from another loses a hair more. So a
 // part counts while it falls short by less than a point, and 43 points of
 // a large control still do not.
@@ -57,10 +58,13 @@ export const enclosesSpan = (start, length, partStart, partLength) => partStart 
 // THE PART INSIDE THE WINDOW, the simplest measure: for an application
 // where nothing but the window's edge hides a control, and the start of
 // one that measures more. `screen` is the window's size: the whole
-// screen, unless the application has a window of its own on it; on the
-// web, the layout viewport, which a browser measures its elements in.
-// Not the visual viewport, which a pinch-zoom moves about inside the
-// layout viewport, while this window starts at its top left.
+// screen, unless the application has a window of its own on it. On the
+// web, the box an element fixed to fill the window fills, which is where
+// a browser places the controls fixed to the window's edges, as a phone
+// browser's toolbar slides away too; the root element's client size is
+// whole pixels, and on a phone stays at the height with the toolbar
+// shown. Not the visual viewport, which a pinch-zoom moves about, while
+// this window starts at the page's top left.
 //
 // Its width and height are read by name, because a DOMRect and the
 // screen answer them through getters, which a spread does not copy, and
