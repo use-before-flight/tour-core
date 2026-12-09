@@ -1,7 +1,11 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "lib": ["ES2022"],
+    // An application's web build may serve these files as they are, neither
+    // transpiled nor polyfilled, to browsers a few years old, so the build
+    // allows nothing newer than ES2021.
+    "lib": ["ES2021"],
+    "target": "ES2021",
     "noEmit": false,
     "declaration": true,
     "outDir": "dist",

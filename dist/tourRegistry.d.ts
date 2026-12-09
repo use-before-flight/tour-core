@@ -8,6 +8,7 @@ export type TourRect = {
 export interface TourElement {
     getBoundingClientRect(): TourRect;
     compareDocumentPosition(other: object): number;
+    readonly isConnected: boolean;
 }
 export type TourRing = 'element' | 'nothing' | (() => TourRect | null);
 export type TourItem = {
@@ -15,9 +16,14 @@ export type TourItem = {
     readonly element: TourElement;
     readonly ring: TourRing;
 };
+export declare const afterDrawing: (callback: () => void) => void;
 export declare const createTourRegistry: () => {
     register(item: TourItem): () => void;
     items(): readonly TourItem[];
+    registerClipBox(element: TourElement): () => void;
+    clipBoxes(): readonly TourElement[];
+    registerLayer(element: TourElement): () => void;
+    layers(): readonly TourElement[];
     version(): number;
     subscribe(listener: () => void): () => void;
 };

@@ -73,14 +73,17 @@ describe('what the tour does next', () => {
     ).toEqual({ kind: 'stay' })
   })
 
-  it('withdraws a card whose control has gone, unmarked', () => {
+  it('withdraws a card no longer due, unmarked, and shows the next in the same decision, the progress kept', () => {
     const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
-    const decision = decideTour(search, [card('help')], 'look')
-    expect(decision).toEqual({
+    expect(decideTour(search, [card('help')], 'look')).toEqual({
       kind: 'show',
       showing: { card: card('help'), passed: 6, count: 7 },
       marks: [],
     })
+  })
+
+  it('ends the tour when nothing is due as its card is withdrawn', () => {
+    const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
     expect(decideTour(search, [], 'look')).toEqual({ kind: 'end', marks: [] })
   })
 

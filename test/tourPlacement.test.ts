@@ -43,6 +43,18 @@ describe('where the card goes', () => {
     })
   })
 
+  it('stands in the middle when the ring lies past the screen', () => {
+    const middle = { left: 350, top: 300 }
+    const pastFoot = { left: 400, top: 4000, width: 200, height: 40 }
+    expect(
+      placeTourCard({ ring: pastFoot, card: CARD, screen: SCREEN })
+    ).toEqual(middle)
+    const pastTop = { left: 400, top: -2000, width: 200, height: 40 }
+    expect(
+      placeTourCard({ ring: pastTop, card: CARD, screen: SCREEN })
+    ).toEqual(middle)
+  })
+
   it('stands beside a rectangle to keep clear of, level with the ring', () => {
     const menu = { left: 700, top: 300, width: 250, height: 450 }
     const row = { left: 710, top: 500, width: 230, height: 40 }
