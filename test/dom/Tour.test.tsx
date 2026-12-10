@@ -1,0 +1,417 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import type { ReactNode } from 'react'
+import {
+  readTourSeen,
+  TOUR_CARD_GAP,
+  Tour,
+  useTourItem,
+} from '../../src/dom/index.js'
+import type {
+  TourCardSpec,
+  TourRect,
+  TourSeen,
+  TourShowing,
+  TourStyles,
+} from '../../src/dom/index.js'
+import { testFrames } from '../frames.js'
+import { at, testLayout } from '../layout.js'
+
+const frames = testFrames()
+testLayout()
+
+const card = (id: string, over: Partial<TourCardSpec> = {}): TourCardSpec => ({
+  id,
+  revision: 1,
+  title: `The ${id}`,
+  body: `About the ${id}.`,
+  ...over,
+})
+
+const WELCOME = card('welcome')
+const A = card('a')
+const B = card('b')
+const C = card('c')
+
+const STYLES: TourStyles = {
+  layer: 'layer',
+  ring: 'ring',
+  card: 'card',
+  title: 'title',
+  body: 'body',
+  progress: 'progress',
+  progressBar: 'progress-bar',
+  buttons: 'buttons',
+  gotIt: 'got-it',
+  skip: 'skip',
+}
+
+interface ControlProps {
+  spec: TourCardSpec
+  rect?: string
+}
+
+const Control = ({ spec, rect = at(100, 100) }: ControlProps) => (
+  <div data-rect={rect} data-control={spec.id} ref={useTourItem(spec)} />
+)
+
+interface PressableProps {
+  spec: TourCardSpec
+  onPress: () => void
+}
+
+const Pressable = ({ spec, onPress }: PressableProps) => (
+  <button data-rect={at(100, 100)} ref={useTourItem(spec)} onClick={onPress}>
+    Search
+  </button>
+)
+
+let written: TourSeen[] = []
+let told: (string | null)[] = []
+let failures: unknown[] = []
+
+beforeEach(() => {
+  written = []
+  told = []
+  failures = []
+})
+
+interface HostProps {
+  children?: ReactNode
+  welcome?: TourCardSpec
+  seen?: TourSeen
+  keepClear?: (ring: TourRect) => TourRect | null
+  labels?: { gotIt?: string; skip?: string }
+}
+
+// An application's host: it keeps the record and hands it back.
+const Host = ({
+  children,
+  welcome,
+  seen = {},
+  keepClear,
+  labels,
+}: HostProps) => {
+  const [record, setRecord] = useState(() => readTourSeen(seen))
+  return (
+    <Tour
+      welcome={welcome}
+      seen={record}
+      onSeen={(entries) => {
+        written.push(entries)
+        setRecord((was) => ({ ...was, ...entries }))
+      }}
+      onShowing={(showing: TourShowing | null) => {
+        told.push(showing === null ? null : showing.card.id)
+      }}
+      onFailure={(error) => {
+        failures.push(error)
+      }}
+      keepClear={keepClear}
+      labels={labels}
+      styles={STYLES}
+    >
+      {children}
+    </Tour>
+  )
+}
+
+const title = () => screen.queryByTestId('tour-card-title')?.textContent ?? null
+
+const progress = () =>
+  screen.queryByRole('progressbar')?.getAttribute('aria-valuenow') ?? null
+
+const style = (testId: string) => screen.getByTestId(testId).style
+
+describe('the tour, drawn with React DOM', () => {
+  it('shows the first due card in page order, ringed', () => {
+    render(
+      <Host>
+        <Control spec={A} rect={at(100, 100, 100, 40)} />
+        <Control spec={B} />
+      </Host>
+    )
+    expect(title()).toBe('The a')
+    expect(screen.getByRole('dialog').textContent).toContain('About the a.')
+    expect(progress()).toBe('50')
+    // The control grown by the ring's growth on every side.
+    expect(style('tour-ring')).toMatchObject({
+      left: '96px',
+      top: '96px',
+      width: '108px',
+      height: '48px',
+    })
+    // Below the control, centred on it; the suite's card has no size.
+    expect(style('tour-card')).toMatchObject({
+      left: '150px',
+      top: `${140 + TOUR_CARD_GAP}px`,
+    })
+  })
+
+  it('shows the welcome first, in the middle of the window, ringing nothing', () => {
+    render(
+      <Host welcome={WELCOME}>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(title()).toBe('The welcome')
+    expect(screen.queryByTestId('tour-ring')).toBeNull()
+    expect(style('tour-card')).toMatchObject({ left: '500px', top: '400px' })
+  })
+
+  it('marks the card at Got it and shows the next at once', () => {
+    render(
+      <Host welcome={WELCOME}>
+        <Control spec={A} />
+      </Host>
+    )
+    fireEvent.click(screen.getByTestId('tour-got-it'))
+    expect(written).toEqual([{ welcome: 1 }])
+    expect(title()).toBe('The a')
+    fireEvent.click(screen.getByTestId('tour-got-it'))
+    expect(written).toEqual([{ welcome: 1 }, { a: 1 }])
+    expect(title()).toBeNull()
+    expect(told.at(-1)).toBeNull()
+  })
+
+  it('marks every due card at Skip, on the screen or off it, and shows nothing more', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+        <Control spec={B} rect={at(100, 5000)} />
+      </Host>
+    )
+    fireEvent.click(screen.getByTestId('tour-skip'))
+    expect(written).toEqual([{ a: 1, b: 1 }])
+    frames.next()
+    expect(title()).toBeNull()
+  })
+
+  it('withdraws a card whose control goes, unmarked, and shows the next with the progress kept', () => {
+    const page = (drawn: readonly TourCardSpec[]) => (
+      <Host>
+        {drawn.map((spec) => (
+          <Control key={spec.id} spec={spec} />
+        ))}
+      </Host>
+    )
+    const { rerender } = render(page([A, B, C]))
+    fireEvent.click(screen.getByTestId('tour-got-it'))
+    expect(progress()).toBe('67')
+    rerender(page([A, C]))
+    frames.next()
+    expect(title()).toBe('The c')
+    expect(progress()).toBe('100')
+    expect(written).toEqual([{ a: 1 }])
+  })
+
+  it('shows a withdrawn card again once its control is drawn again', () => {
+    const page = (drawn: boolean) => (
+      <Host>{drawn && <Control spec={A} />}</Host>
+    )
+    const { rerender } = render(page(true))
+    rerender(page(false))
+    frames.next()
+    expect(title()).toBeNull()
+    rerender(page(true))
+    frames.next()
+    expect(title()).toBe('The a')
+  })
+
+  it('draws a card only while some of its ring is in the window, and follows its control', () => {
+    const page = (rect: string) => (
+      <Host>
+        <Control spec={A} rect={rect} />
+      </Host>
+    )
+    const { rerender } = render(page(at(100, 900)))
+    expect(told).toEqual(['a'])
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(screen.queryByTestId('tour-ring')).toBeNull()
+    rerender(page(at(100, 798)))
+    frames.next()
+    expect(title()).toBe('The a')
+    expect(style('tour-ring').top).toBe('794px')
+    rerender(page(at(100, 300)))
+    frames.next()
+    expect(style('tour-ring').top).toBe('296px')
+  })
+
+  it('scrolls each card’s control into view once, as the card arrives', () => {
+    const scrolled = spyOn(
+      HTMLElement.prototype,
+      'scrollIntoView'
+    ).mockImplementation(function (this: HTMLElement) {})
+    try {
+      render(
+        <Host welcome={WELCOME}>
+          <Control spec={A} />
+          <Control spec={B} />
+        </Host>
+      )
+      expect(scrolled).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByTestId('tour-got-it'))
+      frames.next()
+      frames.next()
+      expect(scrolled).toHaveBeenCalledTimes(1)
+      expect(scrolled.mock.contexts[0]).toBe(
+        document.querySelector('[data-control="a"]')
+      )
+      expect(scrolled.mock.calls[0]?.[0]).toEqual({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'smooth',
+      })
+      fireEvent.click(screen.getByTestId('tour-got-it'))
+      expect(scrolled).toHaveBeenCalledTimes(2)
+      expect(scrolled.mock.contexts[1]).toBe(
+        document.querySelector('[data-control="b"]')
+      )
+    } finally {
+      scrolled.mockRestore()
+    }
+  })
+
+  it('lets every press but the card’s pass by to the page', () => {
+    const pressed = mock(() => {})
+    render(
+      <Host>
+        <Pressable spec={A} onPress={pressed} />
+      </Host>
+    )
+    expect(style('tour-layer').pointerEvents).toBe('none')
+    expect(style('tour-ring').pointerEvents).toBe('none')
+    expect(style('tour-card').pointerEvents).toBe('auto')
+    fireEvent.click(screen.getByText('Search'))
+    expect(pressed).toHaveBeenCalledTimes(1)
+    expect(title()).toBe('The a')
+  })
+
+  it('stands the card beside a rectangle the application keeps clear', () => {
+    render(
+      <Host keepClear={() => ({ left: 400, top: 50, width: 200, height: 300 })}>
+        <Control spec={A} rect={at(450, 100)} />
+      </Host>
+    )
+    expect(style('tour-card').left).toBe(`${400 - TOUR_CARD_GAP}px`)
+  })
+
+  it('dresses each part with its class, and marks each with its test id', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    const parts: Record<string, string> = {
+      layer: 'tour-layer',
+      ring: 'tour-ring',
+      card: 'tour-card',
+      title: 'tour-card-title',
+      gotIt: 'tour-got-it',
+      skip: 'tour-skip',
+    }
+    for (const [slot, testId] of Object.entries(parts)) {
+      expect(screen.getByTestId(testId).className).toBe(
+        STYLES[slot as keyof TourStyles] ?? ''
+      )
+    }
+    const dialog = screen.getByRole('dialog')
+    for (const slot of [
+      'body',
+      'progress',
+      'progressBar',
+      'buttons',
+    ] as const) {
+      expect(dialog.querySelector(`.${STYLES[slot]}`)).not.toBeNull()
+    }
+    expect(screen.getByTestId('tour-got-it').textContent).toBe('Got it')
+    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+    expect(dialog.getAttribute('aria-labelledby')).toBe(
+      screen.getByTestId('tour-card-title').id
+    )
+    expect(dialog.parentElement?.getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('takes its button words from the application', () => {
+    render(
+      <Host labels={{ gotIt: 'Verstanden' }}>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(screen.getByTestId('tour-got-it').textContent).toBe('Verstanden')
+    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+  })
+
+  it('shows nothing to a learner who has seen every card', () => {
+    render(
+      <Host welcome={WELCOME} seen={{ welcome: 1, a: 1 }}>
+        <Control spec={A} />
+      </Host>
+    )
+    frames.next()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(told).toEqual([null])
+  })
+})
+
+describe('a tour that fails', () => {
+  const quiet = () => spyOn(console, 'error').mockImplementation(() => {})
+
+  afterEach(() => {
+    mock.restore()
+  })
+
+  it('draws nothing more after a look throws, and leaves the page drawn', () => {
+    const throwing = card('a', {
+      when: () => {
+        throw new Error('the record could not be read')
+      },
+    })
+    const page = (more: boolean) => (
+      <Host>
+        <p>The page</p>
+        <Control spec={throwing} />
+        {more && <Control spec={B} />}
+      </Host>
+    )
+    const { rerender } = render(page(false))
+    expect(failures).toHaveLength(1)
+    expect(screen.queryByTestId('tour-layer')).toBeNull()
+    rerender(page(true))
+    frames.next()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(screen.getByText('The page')).not.toBeNull()
+  })
+
+  it('draws nothing more after drawing a card throws', () => {
+    quiet()
+    const unreadable: TourCardSpec = {
+      id: 'a',
+      revision: 1,
+      get title(): string {
+        throw new Error('the words could not be read')
+      },
+      body: 'About a.',
+    }
+    render(
+      <Host>
+        <p>The page</p>
+        <Control spec={unreadable} />
+      </Host>
+    )
+    expect(failures).toHaveLength(1)
+    expect(String(failures[0])).toContain('could not be read')
+    expect(screen.queryByTestId('tour-layer')).toBeNull()
+    expect(screen.getByText('The page')).not.toBeNull()
+    expect(told.at(-1)).toBeNull()
+  })
+})

@@ -1,7 +1,7 @@
 {
   "name": "tour-core",
-  "version": "2.0.0",
-  "description": "A tour of an application's own controls, for React and React Native: each control declares its card, and the tour is whichever unseen cards are in sight, in page order.",
+  "version": "3.0.0",
+  "description": "A tour of an application's own controls, for React Native and React DOM: each control declares its card, the tour is whichever unseen cards are drawn, in page order, and the library draws each beside its control.",
   "license": "UNLICENSED",
   "type": "module",
   "main": "./dist/index.js",
@@ -11,6 +11,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "import": "./dist/native/index.js",
+      "default": "./dist/native/index.js"
+    },
+    "./dom": {
+      "types": "./dist/dom/index.d.ts",
+      "import": "./dist/dom/index.js",
+      "default": "./dist/dom/index.js"
     }
   },
   "files": [
@@ -26,7 +36,17 @@
     "check": "bun run types && bun test && bun run lint && bun run format:check && bun tools/dist.ts check && bun tools/version.ts check"
   },
   "peerDependencies": {
-    "react": ">=19"
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-native": ">=0.82"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": {
+      "optional": true
+    },
+    "react-native": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
@@ -39,6 +59,7 @@
     "prettier": "^3.6.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-native": "0.87.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.0"
   },

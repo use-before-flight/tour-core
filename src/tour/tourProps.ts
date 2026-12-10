@@ -1,0 +1,73 @@
+import type { ReactNode } from 'react'
+import type { TourShowing } from '../tourDecide.js'
+import type { TourSize } from '../tourPlacement.js'
+import type { TourSeen } from '../tourRecord.js'
+import type { TourElement, TourRect } from '../tourRegistry.js'
+import type { TourCardSpec } from '../tourSpec.js'
+
+// The words a card shows that are not the card's own.
+export type TourLabels = {
+  readonly gotIt: string
+  readonly skip: string
+  // What a screen reader calls the progress bar.
+  readonly progress: string
+}
+
+export const TOUR_LABELS: TourLabels = {
+  gotIt: 'Got it',
+  skip: 'Skip',
+  progress: 'Tour progress',
+}
+
+// WHAT AN APPLICATION HANDS `Tour`, whichever renderer draws it; each adds
+// the styles its platform takes.
+export interface TourBaseProps {
+  // The card that rings nothing and comes before every other, registered
+  // on `Tour`'s own wrapper. Made once, since a new one registers afresh.
+  welcome?: TourCardSpec
+  // The record, as the application keeps it.
+  seen: TourSeen
+  // The entries Got it or Skip marks, for the application to add to the
+  // record and hand back as `seen`.
+  onSeen: (entries: TourSeen) => void
+  labels?: Partial<TourLabels>
+  // After every look, Got it and Skip: the card showing, or null.
+  onShowing?: (showing: TourShowing | null) => void
+  // Something of the tour's threw. `Tour` draws nothing more until it is
+  // mounted again, and calls nothing more but `onShowing(null)`, if a card
+  // was showing.
+  onFailure?: (error: unknown) => void
+  // A rectangle the card must not cover, given the whole of what it rings,
+  // both in the window's coordinates, such as an open menu whose row the
+  // card explains: the card stands beside it. Asked at every frame.
+  keepClear?: (ring: TourRect) => TourRect | null
+  children?: ReactNode
+}
+
+// WHAT A RENDERER DOES ITS OWN WAY.
+export type TourPlatform = {
+  // Where the layer the card is drawn in lies, in the window's
+  // coordinates; null until it is drawn.
+  readonly measureLayer: () => TourRect | null
+  // Scrolls what holds the element so it comes into view.
+  readonly reveal: (element: TourElement) => void
+  readonly announce: (card: TourCardSpec) => void
+}
+
+// WHAT THE LAYER DRAWS NOW, worked out at every frame a card shows.
+export type TourDisplay = {
+  // Changes with each card shown, so each is placed afresh.
+  readonly key: string
+  readonly card: TourCardSpec
+  // Above 0 and up to 1.
+  readonly progress: number
+  // What the card rings and the ring round it, from the layer's top left;
+  // null for nothing.
+  readonly rect: TourRect | null
+  readonly ring: TourRect | null
+  readonly layer: TourSize
+  readonly keepClear: TourRect | null
+  // Whether the ring and card are drawn: while some of the ring lies in
+  // the layer, or it rings nothing.
+  readonly onScreen: boolean
+}

@@ -1,0 +1,321 @@
+import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { createElement, useState } from 'react'
+import type { ReactNode, Ref } from 'react'
+import type { TourCardSpec, TourSeen } from '../../src/index.js'
+import { testFrames } from '../frames.js'
+import { at, testLayout } from '../layout.js'
+
+// REACT NATIVE, STOOD IN FOR BY THE SUITE'S DOM: each view draws an
+// element carrying its test id, its accessibility props and its style,
+// flattened, as JSON in `data-style`. This proves what the renderer does,
+// not how React Native draws it; the App's Jest and the iPad do that.
+
+const flatten = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style)
+    ? Object.assign({}, ...style.map(flatten))
+    : typeof style === 'object' && style !== null
+      ? { ...style }
+      : {}
+
+interface HostProps {
+  testID?: string
+  nativeID?: string
+  style?: unknown
+  children?: ReactNode
+  ref?: Ref<HTMLElement>
+}
+
+const host =
+  (tag: 'div' | 'span') =>
+  ({ testID, nativeID, style, children, ref, ...rest }: HostProps) =>
+    createElement(
+      tag,
+      {
+        ...rest,
+        ref,
+        id: nativeID,
+        'data-testid': testID,
+        'data-style': JSON.stringify(flatten(style)),
+      },
+      children
+    )
+
+type PressState = { pressed: boolean }
+
+interface PressableProps {
+  testID?: string
+  role?: string
+  onPress?: () => void
+  onHoverIn?: () => void
+  onHoverOut?: () => void
+  style?: unknown
+  children?: ReactNode | ((state: PressState) => ReactNode)
+}
+
+const Pressable = ({
+  testID,
+  role,
+  onPress,
+  onHoverIn,
+  onHoverOut,
+  style,
+  children,
+}: PressableProps) => {
+  const [pressed, setPressed] = useState(false)
+  const state = { pressed }
+  return createElement(
+    'button',
+    {
+      role,
+      'data-testid': testID,
+      'data-style': JSON.stringify(
+        flatten(typeof style === 'function' ? style(state) : style)
+      ),
+      onClick: onPress,
+      onMouseEnter: onHoverIn,
+      onMouseLeave: onHoverOut,
+      onPointerDown: () => setPressed(true),
+      onPointerUp: () => setPressed(false),
+    },
+    typeof children === 'function' ? children(state) : children
+  )
+}
+
+const platform = { OS: 'ios' }
+const announced = mock((_words: string) => {})
+
+mock.module('react-native', () => ({
+  View: host('div'),
+  Text: host('span'),
+  Pressable,
+  StyleSheet: {
+    absoluteFill: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+    },
+    create: <T,>(styles: T) => styles,
+  },
+  Platform: platform,
+  AccessibilityInfo: { announceForAccessibility: announced },
+}))
+
+const { Tour, useTourItem, readTourSeen } =
+  await import('../../src/native/index.js')
+type TourStyles = import('../../src/native/index.js').TourStyles
+
+const frames = testFrames()
+testLayout()
+
+const card = (id: string): TourCardSpec => ({
+  id,
+  revision: 1,
+  title: `The ${id}`,
+  body: `About the ${id}.`,
+})
+
+const A = card('a')
+const B = card('b')
+
+const STYLES: TourStyles = {
+  layer: { zIndex: 2 },
+  ring: { borderWidth: 2 },
+  card: { width: 320 },
+  title: { fontSize: 18 },
+  body: { fontSize: 14 },
+  progress: { height: 2 },
+  progressBar: { backgroundColor: 'grey' },
+  buttons: { flexDirection: 'row' },
+  gotIt: { backgroundColor: 'blue' },
+  gotItHovered: { backgroundColor: 'navy' },
+  gotItPressed: { backgroundColor: 'black' },
+  gotItLabel: { color: 'white' },
+  gotItLabelHovered: { color: 'yellow' },
+  gotItLabelPressed: { color: 'silver' },
+  skip: { backgroundColor: 'white' },
+  skipLabel: { color: 'blue' },
+}
+
+interface ControlProps {
+  spec: TourCardSpec
+  rect?: string
+}
+
+const Control = ({ spec, rect = at(100, 100) }: ControlProps) => (
+  <div data-rect={rect} data-control={spec.id} ref={useTourItem(spec)} />
+)
+
+let written: TourSeen[] = []
+
+beforeEach(() => {
+  written = []
+  platform.OS = 'ios'
+  announced.mockClear()
+})
+
+const Host = ({ children }: { children?: ReactNode }) => {
+  const [record, setRecord] = useState(() => readTourSeen({}))
+  return (
+    <Tour
+      seen={record}
+      onSeen={(entries) => {
+        written.push(entries)
+        setRecord((was) => ({ ...was, ...entries }))
+      }}
+      styles={STYLES}
+    >
+      {children}
+    </Tour>
+  )
+}
+
+const styleOf = (testId: string): Record<string, unknown> =>
+  JSON.parse(screen.getByTestId(testId).dataset.style ?? '{}')
+
+const title = () => screen.queryByTestId('tour-card-title')?.textContent ?? null
+
+describe('the tour, drawn with React Native', () => {
+  it('shows the first due card in page order, ringed, over the page', () => {
+    render(
+      <Host>
+        <Control spec={A} rect={at(100, 100, 100, 40)} />
+        <Control spec={B} />
+      </Host>
+    )
+    expect(title()).toBe('The a')
+    expect(styleOf('tour-layer')).toMatchObject({
+      zIndex: 2,
+      position: 'absolute',
+      pointerEvents: 'box-none',
+    })
+    expect(styleOf('tour-ring')).toMatchObject({
+      borderWidth: 2,
+      left: 96,
+      top: 96,
+      width: 108,
+      height: 48,
+      pointerEvents: 'none',
+    })
+    expect(styleOf('tour-card')).toMatchObject({
+      width: 320,
+      position: 'absolute',
+      left: 150,
+      top: 152,
+      opacity: 1,
+    })
+  })
+
+  it('marks the card at Got it and shows the next at once, and marks every due card at Skip', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+        <Control spec={B} />
+        <Control spec={card('c')} rect={at(100, 5000)} />
+      </Host>
+    )
+    fireEvent.click(screen.getByTestId('tour-got-it'))
+    expect(title()).toBe('The b')
+    fireEvent.click(screen.getByTestId('tour-skip'))
+    expect(title()).toBeNull()
+    expect(written).toEqual([{ a: 1 }, { b: 1, c: 1 }])
+  })
+
+  it('announces each card as it arrives, once', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    frames.next()
+    frames.next()
+    fireEvent.click(screen.getByTestId('tour-got-it'))
+    frames.next()
+    expect(announced.mock.calls).toEqual([
+      ['The a. About the a.'],
+      ['The b. About the b.'],
+    ])
+    expect(
+      screen.getByTestId('tour-card').parentElement?.getAttribute('aria-live')
+    ).toBe('polite')
+  })
+
+  it('dresses each button and its words at rest, under a mouse and pressed', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    const button = screen.getByTestId('tour-got-it')
+    const words = () =>
+      JSON.parse(button.firstElementChild?.getAttribute('data-style') ?? '{}')
+    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'blue' })
+    expect(words()).toEqual({ color: 'white' })
+    fireEvent.mouseEnter(button)
+    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'navy' })
+    expect(words()).toEqual({ color: 'yellow' })
+    fireEvent.pointerDown(button)
+    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'black' })
+    expect(words()).toEqual({ color: 'silver' })
+    expect(styleOf('tour-skip')).toEqual({ backgroundColor: 'white' })
+    expect(button.textContent).toBe('Got it')
+    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+  })
+
+  it('on iOS, scrolls the scroll view that holds a card’s control', () => {
+    const scrollTo = mock((_to: object) => {})
+    const ScrollView = ({ children }: { children: ReactNode }) => (
+      <div
+        data-rect={at(0, 0, 1000, 400)}
+        ref={(element) => {
+          if (element === null) return
+          Object.defineProperties(element, {
+            scrollTo: { value: scrollTo, configurable: true },
+            scrollTop: { value: 0, configurable: true },
+            scrollLeft: { value: 0, configurable: true },
+            scrollHeight: { value: 2000, configurable: true },
+            scrollWidth: { value: 1000, configurable: true },
+            clientHeight: { value: 400, configurable: true },
+            clientWidth: { value: 1000, configurable: true },
+          })
+        }}
+      >
+        {children}
+      </div>
+    )
+    render(
+      <Host>
+        <ScrollView>
+          <Control spec={A} rect={at(100, 600)} />
+        </ScrollView>
+      </Host>
+    )
+    expect(scrollTo.mock.calls).toEqual([
+      [{ x: 0, y: 640 - 400 + 12, animated: true }],
+    ])
+  })
+
+  it('on the web, has the browser scroll a card’s control into view', () => {
+    platform.OS = 'web'
+    const scrolled = spyOn(
+      HTMLElement.prototype,
+      'scrollIntoView'
+    ).mockImplementation(function (this: HTMLElement) {})
+    try {
+      render(
+        <Host>
+          <Control spec={A} />
+        </Host>
+      )
+      expect(scrolled).toHaveBeenCalledTimes(1)
+      expect(scrolled.mock.contexts[0]).toBe(
+        document.querySelector('[data-control="a"]')
+      )
+    } finally {
+      scrolled.mockRestore()
+    }
+  })
+})
