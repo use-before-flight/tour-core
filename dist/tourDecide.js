@@ -31,5 +31,5 @@ export const decideTour = (showing, due, event) => {
 // the cards shown so far, this one included, over those and the cards due
 // after it.
 export const tourProgress = (showing) => (showing.passed + 1) / showing.count;
-// The last card's Next ends the tour.
+// The last card's Got it ends the tour.
 export const isLastCard = (showing) => showing.passed + 1 >= showing.count;

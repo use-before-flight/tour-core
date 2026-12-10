@@ -1,5 +1,8 @@
 // Between a card and what it rings.
 export const TOUR_CARD_GAP = 12;
+// How far the ring stands clear of its control on every side, inside the
+// card's gap.
+export const TOUR_RING_GROWTH = 4;
 // Clear of the screen's edges, so a card never touches them.
 export const TOUR_SCREEN_EDGE = 8;
 const centred = (card, screen) => ({

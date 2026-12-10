@@ -1,10 +1,10 @@
 # tour-core
 
-A tour of an application's own controls, for React and React Native. Each control declares the card that explains it, beside itself, and registers it as it is drawn. The tour is whichever cards the user has not seen whose controls are in sight, in the order the page draws them, worked out again at every Next. There is no tour to declare, no list of steps, and no position for any card.
+A tour of an application's own controls, for React Native and React DOM. Each control declares the card that explains it, beside itself, and registers it as it is drawn. The tour is whichever cards the user has not seen whose controls are drawn, in the order the page draws them, worked out again at every Got it. There is no tour to declare, no list of steps, and no position for any card.
 
-It draws nothing. It holds the cards, says which are due and in what order, decides what the tour does next, and says where a card goes. The application draws the card and the highlight its own way (HTML and CSS, or React Native views), keeps the record wherever it keeps a user's settings, measures what the user can see of a control, and decides what else stands still while a card shows.
+It draws the cards. Rendered once round the application's page, its `Tour` component shows each due card beside its control with a ring round the control, scrolls the control into view as the card arrives, moves the ring and card with the control as the page scrolls, and takes the card down when the control goes. A card never holds the application still: the user may read it, press Got it or Skip, or carry on using the application round it. The application keeps the record of what the user has seen, wherever it keeps their settings, and dresses the card with its own stylesheet.
 
-React is the one thing it imports.
+The core imports React alone. `tour-core/native` draws with React Native, on iOS and on the web through react-native-web; `tour-core/dom` draws with React DOM. Each exports the core as well.
 
 ## Install
 
@@ -12,43 +12,64 @@ From this repository, at a version's tag:
 
 ```json
 "dependencies": {
-  "tour-core": "github:<owner>/tour-core#v2.0.0"
+  "tour-core": "github:<owner>/tour-core#v3.0.0"
 }
 ```
 
-The built files are committed, so nothing is built on install.
+The built files are committed, so nothing is built on install. It needs React 19, and React Native 0.82 or later for `tour-core/native`, whose elements answer the DOM's `getBoundingClientRect` and `compareDocumentPosition`.
 
 ## The model
 
-- **Card**: an id, a revision, a title and words, and optionally a condition on the record, and whether it is interactable. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
-- **Interactable**: a card whose control the user may use while the card shows. The application lets presses inside the ring through to the control and holds everything else still, as for any card. Using the control is never a step of the tour: Next moves on whether the user has used it or not.
-- **Record**: for each card seen, the revision seen. One mark, whether the user read the card or skipped past it.
-- **Point**: the unit React Native measures in; a CSS pixel on the web.
-- **Measure of sight**: a function the application hands in that answers the part of a control the user can see, or `null` for none. See "Measuring what is in sight" below.
-- **In sight**: at least 44 points of the control can be seen across and 44 down (`TOUR_IN_SIGHT`), or all of it in a direction where it is smaller than that, by the application's measure of sight; short by less than a point still counts, since a browser can lose that much to rounding. A sliver at the window's edge is not enough. A control with no size is never in sight; a card that rings nothing is in sight while it is registered.
-- **Due**: unseen, in sight, and its condition holds.
-- **Ring**: what a card rings is always the whole control, even where part of it is out of sight. What is in sight decides only whether the card is due.
-- **Page order**: the order the page draws the cards' elements, an element before everything inside it. A browser's element and React Native's (0.82 onwards) both say it, through `compareDocumentPosition`. A browser says it only within one tree, not across a shadow root's boundary, so a control drawn inside a shadow root takes whatever place among the page's other controls the browser chooses, which differs between browsers.
-- **Look**: the application measuring the registered controls and deciding whether a card should show.
-- **Tour**: the cards shown one after another, from the first due card until none is due.
-- **Withdrawn**: a card showing that is no longer due, because its control has gone or gone out of sight or the record marks it seen, is taken down unmarked, and the next due card shows in its place, the tour's progress kept; if none is due, the tour ends. Showing a card marks nothing, so a card withdrawn as its control leaves sight shows again once its control is back.
+- **Card**: an id, a revision, a title and words, and optionally a condition on the record. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
+- **Record**: for each card seen, the revision seen. One mark, whether the user pressed Got it or Skip.
+- **Drawn**: registered, with a rectangle of some size, on the screen or off it. A control hidden, or not displayed, has no size, so its card waits until it is shown. A card that rings nothing is drawn while it is registered.
+- **Due**: unseen, drawn, and its condition holds.
+- **Page order**: the order the page draws the cards' elements, an element before everything inside it, as `compareDocumentPosition` answers it in a browser and in React Native. A browser answers it only within one tree, so a control drawn inside a shadow root takes whatever place among the others the browser chooses.
+- **Look**: working out the due cards and deciding what shows. `Tour` looks as it mounts, on the animation frame after a control registers or unregisters, so a page's registrations count once, and whenever the record changes; and decides at once at Got it and Skip. Nothing else changes what is due, so there is no timer.
+- **Tour**: the cards shown one after another, from the first due card until none is due. One card shows at a time.
+- **Got it**: marks the card showing seen, and shows the first card still due.
+- **Skip**: marks every due card seen, on the screen or off it, and shows nothing more until another card is due. A card whose control is not drawn is not due, so it is untouched, and shows once its control is drawn.
+- **Withdrawn**: a card showing whose control has gone, or that the record now marks seen, is taken down unmarked, and the next due card shows in its place, the tour's progress kept. Showing a card marks nothing, so a withdrawn card shows again once its control is drawn again.
+- **Ring**: an outline round the whole of what a card explains, standing `TOUR_RING_GROWTH` points clear of it on every side, even where it runs past the screen's edge.
+- **On screen**: some part of the ring lies in the layer the card is drawn in. A card is drawn only while it is on screen, or while it rings nothing; it is still the card showing while it is not, waiting off screen with its control.
 
 ## Use
 
-Give the page a registry:
+Render `Tour` once, round the page, from the renderer for your platform, with the record, a way to add to it, your stylesheet and, if you have one, the welcome:
 
 ```tsx
-import { createTourRegistry, TourRegistryProvider } from 'tour-core'
+import { isNewcomer, Tour } from 'tour-core/dom' // or 'tour-core/native'
+import type { TourCardSpec } from 'tour-core/dom'
 
-const [registry] = useState(createTourRegistry)
-return <TourRegistryProvider value={registry}>{app}</TourRegistryProvider>
+const WELCOME: TourCardSpec = {
+  id: 'welcome',
+  revision: 1,
+  title: 'Welcome',
+  body: 'A card beside each control says what it does.',
+  when: isNewcomer,
+}
+
+const App = () => (
+  <Tour
+    welcome={WELCOME}
+    seen={seen}
+    onSeen={(entries) => saveSeen({ ...seen, ...entries })}
+    styles={tourStyles}
+  >
+    <Page />
+  </Tour>
+)
 ```
 
-Declare a control's card beside it, and register it on the element it rings:
+`seen` is the record, as the application keeps it; `onSeen` hands it the entries Got it or Skip marks, to add and hand back. What they mark counts at once, so a record that comes back later shows no card again in the meantime. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+
+The welcome rings nothing and is registered on `Tour`'s own wrapper, which holds the page, so it comes first in page order. Declare it once, outside any component: a new declaration registers afresh.
+
+Declare each control's card beside it, and register it on the element it rings:
 
 ```tsx
-import type { TourCardSpec } from 'tour-core'
-import { useTourItem } from 'tour-core'
+import { useTourItem } from 'tour-core/dom'
+import type { TourCardSpec } from 'tour-core/dom'
 
 export const SEARCH_CARD: TourCardSpec = {
   id: 'search',
@@ -60,64 +81,7 @@ export const SEARCH_CARD: TourCardSpec = {
 const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 ```
 
-`useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows.
-
-The ref answers the way to unregister its element, which React calls as the element goes, so one ref may be on two elements at once. To put it on an element with another ref, hand the element to both from a function of your own. A function that answers nothing, `ref={(input) => { inputRef.current = input; cardRef(input) }}`, is handed `null` as the element goes, and so is the card's ref, which cannot tell from `null` which element went, so it lets go of each element no longer on the page. A function that answers a cleanup calls in it what the card's ref answered, since React calls the cleanup in place of handing the function `null`, and the card's ref would never hear that its element had gone:
-
-```tsx
-ref={(input) => {
-  inputRef.current = input
-  const unregister = cardRef(input)
-  return () => {
-    inputRef.current = null
-    unregister?.()
-  }
-}}
-```
-
-A ref lets go once React has finished drawing, and not at all if it is handed its element again by then, so a function written anew at each drawing changes nothing in the registry as the page draws again. In a React view transition, React can hand refs back up to half a second after taking them away, so a card showing whose ref was let go through a cleanup in that time is withdrawn. A card that should not show while its control is drawn is made `null`, rather than its ref withheld: withheld by a function that answers nothing, the ref is handed `null` and keeps its element, which is still on the page.
-
-Content React hides, in an `Activity` set hidden or a Suspense boundary showing its fallback again, stays on the page with no size, so a ref handed on by a function that answers nothing keeps its element while it is hidden. A control hidden so is out of sight, but a card that rings nothing is due while it is registered, so on content React may hide it takes its ref directly, or through a function that answers a cleanup. React hands the ref nothing as it removes content it had hidden, so the registry leaves out an element once it has left the page, and forgets it: content that a library takes off the page and puts back itself, outside React, loses its cards until React mounts it again.
-
-Look at the page and decide what shows. A look finds the cards due, by a measure of sight made for it (see "Measuring what is in sight" below), and decides:
-
-- **When to look**: every `TOUR_LOOK_MS` (a tenth of a second) while no card shows and `anyUnseen` says a registered card is unseen, because a control comes into sight as the user scrolls or a panel slides in, with nothing registering and the record unchanged; whenever `registry.subscribe` fires (once React has finished drawing, for every card, box and layer registered or gone) or the record changes, whether a card shows or not, so a card registered on a page whose cards were all seen still shows, and a card showing that the record now marks seen (on another device, say) is withdrawn; and when `showingRect` says the card showing has gone.
-- **When not to look**: while the application shows a dialog, or anything else over the page, that its measure of sight does not see. A control hidden behind it would come due, and its card would show over the dialog. Neither `windowSight` nor `clipSight` sees what is drawn over the page, so with either, a control inside a dialog gets no card while the dialog shows.
-- **When to decide**: at once, at every look. A card shows at the first look that finds it due, even while the page is moving, so the application moves the card with its control (see `showingRect` below).
-
-```ts
-import {
-  anyUnseen,
-  cardsSeen,
-  clipSight,
-  decideTour,
-  dueCards,
-  TOUR_LOOK_MS,
-} from 'tour-core'
-import type { TourEvent, TourShowing, TourSight } from 'tour-core'
-
-let showing: TourShowing | null = null
-
-// 'look' at every look; 'next' or 'skip' as Next or Skip is pressed.
-const decide = (sight: TourSight, event: TourEvent) => {
-  const due = dueCards(registry.items(), seen, sight)
-  const decision = decideTour(
-    showing,
-    due.map(({ card }) => card),
-    event
-  )
-  // decision.kind: 'stay'; 'show', with decision.showing; or 'end'.
-  // decision.marks, but for 'stay': the cards to mark seen, cardsSeen(decision.marks)
-}
-
-decide(clipSight(windowSize, registry), 'look') // or another measure, made for this look
-```
-
-A look runs outside React, as the registry tells its listeners and on the look timer, so no error boundary catches what it throws: on the web the error reaches `window.onerror` and the page carries on, but in a React Native release build an error thrown there is fatal and closes the app, unless the application handles fatal errors itself. So catch round the look, and report the error your own way. The registry tells every listener, though one throws, and then throws the first error.
-
-When Next or Skip is pressed, decide at once, by a measure made then: `decide(clipSight(windowSize, registry), 'next')`, or `'skip'`. Skip marks every due card seen, and only those: a card whose control is out of sight is not due, so Skip leaves it unseen, and it shows, as a tour of its own, once its control comes into sight (further down the page, say).
-
-While a card shows, ask `showingRect(registry.items(), id, sight)` at every frame what it rings now, and move the card with it, since a card can show while the page is still moving: `null` for nothing, and `undefined` when its control has gone or gone out of sight. Make the measure afresh for each call, as for each look, since a box may have moved; and when it answers `undefined`, look with that same measure, so the look sees what `showingRect` saw and withdraws the card. `tourProgress` and `isLastCard` say what the card says of the tour, and `placeTourCard` where the card goes. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+`useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own, such as a part of a drawing. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows: `useTourItem(locked ? LOCKED_CARD : null)`. With no `Tour` above it, in a story or a test of the control alone, `useTourItem` does nothing.
 
 Hold every card to the rules a compiler cannot check, in a test of the application's own:
 
@@ -125,39 +89,77 @@ Hold every card to the rules a compiler cannot check, in a test of the applicati
 expect(tourCardFaults(ALL_CARDS)).toEqual([])
 ```
 
-## Measuring what is in sight
+### Other props
 
-A control's own rectangle cannot say whether the user can see it. It may lie beyond the window's edge, be cut off by a box round it (a scroll view, or any box that cuts off what overflows it), be covered by something drawn over it, or be transparent. What an application can measure of these depends on its platform, so the application hands `dueCards` and `showingRect` its measure of sight, a `TourSight`: given a registered item and the whole rectangle its card rings, the part the user can see, or `null`.
+- `labels`: the button words and the progress bar's name, `{ gotIt, skip, progress }`, each optional: Got it, Skip and Tour progress by default.
+- `onShowing(showing)`: called after every look, Got it and Skip with the card showing, a `TourShowing` (`card`, `passed`, the cards shown before it, and `count`, what the progress is counted out of), or `null`; and with `null` as `Tour` goes or fails while a card shows. For an application that does something while a card shows, such as pausing a clock.
+- `onFailure(error)`: something of the tour's threw, the application's own callbacks included. `Tour` reports it once and draws nothing more until it is mounted again; the page is drawn as before. Looks and frames run outside React, where no error boundary catches them, so `Tour` catches them itself, and keeps an error boundary of its own round the card.
+- `keepClear(ring)`: a rectangle the card must not cover, given the whole of what it rings, both in the window's coordinates, or `null`. The card stands beside it, to its left if there is room and else to its right, level with the ring: for a card explaining a row of an open menu, which should stand beside the menu. Asked at every frame.
 
-- **`windowSight(screen)`**: the part inside the window, `screen` being the window's size, a `TourSize`: `{ width, height }`, or anything that answers them, such as a DOMRect. On the web, measure the window with an element of your own fixed to fill it, `position: fixed; inset: 0; visibility: hidden; pointer-events: none`, and hand `windowSight` its `getBoundingClientRect()`. Draw it straight into `document.body`, through a portal (`createPortal`): an element fixed inside one with a transform, a filter, `will-change: transform` or `contain: paint`, among other properties, fills that one instead of the window, so one drawn inside a page's animated container would measure the container. Give `body` none of those properties either. It fills the box a browser places the controls fixed to the window's edges in, so it reaches exactly as far as they do, wherever the browser puts them, as when a phone browser's toolbar slides away. `document.documentElement.clientWidth` and `clientHeight` are whole pixels, up to a pixel short of a control fixed to the window's right edge or foot at many zoom levels (which the rule's point of rounding allows for), and on a phone `clientHeight` stays at the height with the toolbar shown, so a bar fixed to the foot lies below it once the toolbar has gone. Not `window.visualViewport` either: a pinch-zoom moves it about, while the window starts at the page's top left. So while the user has zoomed in, a control they have zoomed away from can count as in sight. For an application where nothing but the window's edge hides a control.
-- **`clipSight(screen, registry)`**: the part inside the window and inside every clipping box the application names that holds the control. For a platform that can measure a view but cannot say what is drawn on top of it, as React Native cannot. It sees nothing drawn over a control, so it suits an application that does not look while something is (see "When not to look" above). It measures the boxes as it is made, so make one for each look and for each call of `showingRect`.
-- **An application's own**: a web page can ask the browser what is drawn on top at points across the control (`document.elementsFromPoint`), which sees covering and clipping alike with nothing named. It answers only elements the pointer can hit, so it never finds a control styled `pointer-events: none` or inside inert content (some libraries draw a disabled button so), and it sees through an overlay styled `pointer-events: none` to the control beneath; such a measure has to treat those on their own. It must pass over the tour's own layer, which is on top while a card shows. The measure is handed the item, so it can tell a card that rings what a function measures, which has no element of its own to find.
+## What it draws
 
-For `clipSight`, wrap each clipping box that holds a control with a card, and put the ref it hands you on the box's own element:
+The card holds a progress bar, its title and words, and Skip then Got it, so the eye ends on Got it. It stands below its ring if all of it fits there, else above, centred on it and kept on the screen; in the middle when it fits on neither side or rings nothing (`placeTourCard`). It is placed before it is painted, from its own size.
+
+Everything but the card lets presses through to the page: the user may scroll, type and press round a card, and a press that changes the page withdraws a card whose control goes. A dialog or sheet drawn over the page covers the card, which waits beneath it.
+
+The card is a dialog named by its title, announced politely as it arrives; focus never moves to it, and its buttons are reached in the ordinary order. The progress bar is named by `labels.progress`.
+
+### The DOM renderer
+
+`Tour` wraps the page in an element styled `display: contents`, so it has no box of its own. The card and ring are drawn through a portal into `document.body`, in a layer fixed to the window, so no box that holds the page clips them or stacks over them. The card is announced from a live region already on the page as it arrives. A control is scrolled into view with the browser's `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, smoothly unless the user prefers reduced motion.
+
+### The native renderer
+
+`Tour` wraps the page in a `View` that fills its parent (`flex: 1`), and draws the card and ring as its last child, absolute over it; a `Modal` is drawn in a window of its own, over them. On iOS a card is announced through `AccessibilityInfo.announceForAccessibility`; on the web, where react-native-web's does nothing, from a live region already on the page.
+
+On the web a control is scrolled into view as the DOM renderer does it. On iOS, which has no `scrollIntoView`, `Tour` walks up from the control through `parentNode` to each scroll view that holds it, innermost first: a ScrollView adds its `scrollTo` to its own host element, so every ScrollView and list is found with nothing named to the tour. Where the control lies outside a scroll view whose content is larger than it, the scroll view is scrolled, animated, by as little as brings the control in with `TOUR_CARD_GAP` to spare, or brings its start in when it is longer than the scroll view, and the next scroll view out is asked with the control where that scroll will leave it.
+
+## Styles
+
+`styles` dresses each part `Tour` draws by a slot of the same name: a class name in the DOM renderer, so a CSS module or a global stylesheet serves alike, and a React Native style in the native one. Every slot is optional, and `Tour` has no look of its own, so a card with no styles is readable but plain. Where each part is, its size and the layer's place over the page are the renderer's, laid over the slot's style; everything a user would call the look is the application's.
+
+| Slot                                                                                                        | Dresses                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer`                                                                                                     | The layer the card and ring are drawn in. Its `z-index` (`zIndex`), so it lies over whatever the page stacks.                                     |
+| `ring`                                                                                                      | The ring: a box the size of the control grown by `TOUR_RING_GROWTH` on every side. Draw the line as a border inside it, or (DOM) an outline.      |
+| `card`                                                                                                      | The card: surface, edge, corners, shadow, padding and width. The renderer keeps it narrower than the screen less `TOUR_SCREEN_EDGE` on each side. |
+| `title`, `body`                                                                                             | The card's title and words.                                                                                                                       |
+| `progress`, `progressBar`                                                                                   | The progress bar's track, and the part of it done, which the renderer makes as wide as the tour is far through.                                   |
+| `buttons`                                                                                                   | The row holding Skip and Got it.                                                                                                                  |
+| `gotIt`, `skip`                                                                                             | The two buttons. In the DOM renderer, a button's hover, press and focus are its class's own pseudo-classes.                                       |
+| `gotItHovered`, `gotItPressed`, `skipHovered`, `skipPressed`                                                | Native only: each button while a mouse is over it, and while it is pressed, laid over its style at rest, pressed last.                            |
+| `gotItLabel`, `gotItLabelHovered`, `gotItLabelPressed`, `skipLabel`, `skipLabelHovered`, `skipLabelPressed` | Native only: each button's words, at rest, under a mouse and pressed, since a view's style does not reach the text inside it.                     |
+
+## Merging refs
+
+The ref `useTourItem` answers registers its element as React hands it over, and answers the way to unregister it, which React calls as the element goes. To put it on an element that takes another ref, hand the element to both from a function made once, with `useCallback`:
 
 ```tsx
-import { TourClipBox } from 'tour-core'
-
-;<TourClipBox>{(ref) => <ScrollView ref={ref}>{rows}</ScrollView>}</TourClipBox>
+const ref = useCallback(
+  (input: HTMLInputElement | null) => {
+    inputRef.current = input
+    const unregister = cardRef(input)
+    return () => {
+      inputRef.current = null
+      unregister?.()
+    }
+  },
+  [cardRef]
+)
 ```
 
-A list that hands its ref a component rather than an element, as React Native's `FlatList` does, puts the box's ref on its scroll view: `<FlatList ref={(list) => ref(list?.getNativeScrollRef() ?? null)} …>`. Handed a component, the box would throw at every look, since a component cannot say where it is.
+A function that answers a cleanup calls in it what the card's ref answered, since React calls the cleanup in place of handing the function `null`. One that answers nothing is handed `null` as the element goes, and so is the card's ref, which then unregisters every element it registered. A function written anew at each drawing has React take the ref away and hand it back at every drawing, unregistering and registering the card each time.
 
-An element that is a clipping box and also a control with a card takes both refs: `<ScrollView ref={(view) => { boxRef(view); cardRef(view) }}>`. A card registered on the box's own element that rings what a function measures, such as a part of a drawing the box pans, is cut off by the box like the box's content.
+## Testing an application that uses it
 
-The box registers its element with the registry while it is drawn. It cuts off the controls drawn inside its element, wherever in React they declare their cards: a control that declares its card in the component that draws the box is cut off by it, and a menu's panel drawn through a portal outside the box's element is not. A box cuts off its content at its border box, so the few points of a control under its border, or under a classic scrollbar (a browser's on Windows and Linux), count as in sight. Boxes nest: a control is cut off by every box that holds it. A box does not see into a shadow root: a browser does not count a control drawn inside one as held by an element outside it, so no box outside the shadow root cuts it off. A box is asked whether it holds a control only when its rectangle does not already enclose what is in sight of the control, since only then can it cut anything off.
+`Tour` marks what it draws with fixed test ids, `data-testid` in the DOM renderer and `testID` in the native one, which react-native-web draws as `data-testid`: `tour-layer`, `tour-ring`, `tour-card`, `tour-card-title`, `tour-got-it` and `tour-skip`.
 
-Content that a box does not cut off though its element holds it is a layer. In React Native, that is a `Modal`'s content, which it draws in a window of its own. A browser clips content by its containing block, not by the element that holds it, so on the web it is content whose containing block lies outside the box: an element in the top layer, such as a dialog opened with `showModal` or a popover; an element with `position: fixed`; and one with `position: absolute` whose nearest positioned ancestor lies outside the box. An element with `position: fixed` inside one with a transform, a filter or `contain: paint`, among other properties, takes that one as its containing block instead; where that lies inside the box, the box clips it, and it is not a layer. Wrap a layer in `TourLayer`:
+- **The DOM renderer under jsdom or happy-dom.** Neither lays out, so every element measures as having no size, and only a card that rings nothing, such as the welcome, is due. To show a control's card, give its element's `getBoundingClientRect` a rectangle, and the layer's (`tour-layer`) the window's, since a card is drawn only while its ring lies in the layer. A look after a control registers waits for the next animation frame, so wait for one (`findBy…`, `waitFor`) or run frames yourself through a `requestAnimationFrame` of your own; Got it and Skip decide at once.
+- **The native renderer under React Native's Jest preset.** A ref on a `View`, `Text` or `TextInput` reaches the preset's stand-in for the host element, which answers neither `getBoundingClientRect` nor `compareDocumentPosition`. Give the stand-ins both, and the layer's a rectangle, as above.
 
-```tsx
-import { TourLayer } from 'tour-core'
+To check that every declared card is reachable, draw each page inside one registry of your own and assert each card is registered: `createTourRegistry()`, `<TourRegistryProvider value={registry}>`, then `registry.items()`.
 
-;<Modal>
-  <TourLayer>{(ref) => <View ref={ref}>{sheet}</View>}</TourLayer>
-</Modal>
-```
-
-A box that holds the layer does not cut off what the layer holds; a box inside the layer still does. So content that one box holding it clips and another does not, such as an element with `position: absolute` whose positioned ancestor lies between two scroll boxes, is cut off by both if it is not named a layer and by neither if it is: draw it through a portal outside both boxes instead. A layer hides nothing beneath it: `clipSight` does not see what it covers, so while a dialog or a sheet hides the page, the application does not look. The tour's own layer, on top while a card shows, is not one to name.
+The core also exports the model `Tour` is made of, for an application's own tests and tools: `dueCards` and `showingItem`, `decideTour`, `tourProgress` and `isLastCard`, `placeTourCard`, `isUnseen`, `isNewcomer` and `cardsSeen`.
 
 ## Working on it
 
@@ -166,5 +168,9 @@ bun install
 bun run check   # types, tests, lint, format, dist/ up to date, and the version
 bun run build   # dist/, committed
 ```
+
+The core imports React alone, the DOM renderer React DOM, and the native renderer React Native; lint holds each to it. The renderers are tested under happy-dom, the native one against a stand-in for React Native through Bun's module mock, which proves what the renderer does and not how React Native draws it; the App's own tests and a device prove that. The dist check loads the core and the DOM entry in Node, to catch an import missing its extension; Node cannot load React Native.
+
+Dependabot opens pull requests weekly: minor and patch bumps a group at a time, development and production apart, and each major alone; and the GitHub Actions the workflow uses. React, React DOM, React Native and `@react-native/*` move by hand, with the App's React Native upgrade. A bump that changes what the compiler writes fails the dist check until `bun run build` is run and `dist/` committed on its branch. Its pull requests are merged by hand.
 
 A pull request that changes `src/` sets its version in `package.json` and describes it in a section of `CHANGELOG.md`; CI tags the version, `v` and the number, when it reaches main. If that run did not tag it, start the workflow by hand on main (`gh workflow run ci.yml --ref main`), which tags a version not yet tagged and leaves a tagged one as it is. A tag is never moved.

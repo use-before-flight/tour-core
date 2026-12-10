@@ -6,19 +6,9 @@ import { useRegisteringRef } from './tourRef.js';
 const TourRegistryContext = createContext(null);
 export const TourRegistryProvider = TourRegistryContext.Provider;
 export const useTourRegistry = () => useContext(TourRegistryContext);
-// A CONTROL DECLARES ITS CARD: the answer is a ref for the element the
-// card rings, which registers the card while that element is drawn and
-// unregisters it as the element goes (see `TourRef`). With no registry
-// above it, in a story or a test of the control alone, it does nothing.
-//
-// A NULL CARD REGISTERS NOTHING: how a control makes its card depend on
-// its own state, since a hook cannot be called only sometimes.
-//
-// `ring` says what the card rings when it is not the element: nothing, or
-// what a function measures. The element still gives the card its place
-// in page order. The latest function is the one called.
-export const useTourItem = (card, ring = undefined) => {
-    const registry = useContext(TourRegistryContext);
+// A card's ref on a registry named outright, for `Tour`'s own welcome,
+// which registers on the registry it provides below itself.
+export const useRegistryItem = (registry, card, ring) => {
     const measure = useRef(ring);
     useLayoutEffect(() => {
         measure.current = ring;
@@ -38,3 +28,15 @@ export const useTourItem = (card, ring = undefined) => {
         }), [registry, card, kind]);
     return useRegisteringRef(register);
 };
+// A CONTROL DECLARES ITS CARD: the answer is a ref for the element the
+// card rings, which registers the card while that element is drawn and
+// unregisters it as the element goes (see `TourRef`). With no registry
+// above it, in a story or a test of the control alone, it does nothing.
+//
+// A NULL CARD REGISTERS NOTHING: how a control makes its card depend on
+// its own state, since a hook cannot be called only sometimes.
+//
+// `ring` says what the card rings when it is not the element: nothing, or
+// what a function measures. The element still gives the card its place
+// in page order. The latest function is the one called.
+export const useTourItem = (card, ring = undefined) => useRegistryItem(useContext(TourRegistryContext), card, ring);
