@@ -13,8 +13,9 @@ import type {
   TextStyle,
   ViewStyle,
 } from 'react-native'
+import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
-import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
+import type { TourBaseProps, TourBox, TourPlatform } from '../tour/tourProps.js'
 import {
   TourBoundary,
   tourLabels,
@@ -26,7 +27,10 @@ import { TOUR_SCREEN_EDGE } from '../tourPlacement.js'
 import type { TourElement, TourRect, TourRegistry } from '../tourRegistry.js'
 import type { TourCardSpec } from '../tourSpec.js'
 import { TourRegistryProvider } from '../useTourItem.js'
-import { revealInScrollViews } from './revealInScrollViews.js'
+import {
+  revealInScrollViews,
+  scrollViewsHolding,
+} from './revealInScrollViews.js'
 
 export * from '../index.js'
 export type { TourBaseProps, TourLabels } from '../tour/tourProps.js'
@@ -88,12 +92,15 @@ const box = (rect: TourRect): ViewStyle => ({
 })
 
 // On the web, react-native-web draws a browser's elements, which scroll
-// themselves into view; elsewhere the scroll views that hold the control
-// are walked.
+// themselves into view and report every box's overflow; elsewhere the
+// scroll views that hold the control are walked.
 const reveal = (element: TourElement): void => {
   if (Platform.OS === 'web') revealInBrowser(element)
   else revealInScrollViews(element)
 }
+
+const clipsOf = (element: TourElement): readonly TourBox[] =>
+  Platform.OS === 'web' ? clipsInBrowser(element) : scrollViewsHolding(element)
 
 // iOS reads this; react-native-web's does nothing, and the card's live
 // region is announced instead.
@@ -165,6 +172,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const platform = useMemo<TourPlatform>(
     () => ({
       measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
+      clipsOf,
       reveal,
       announce,
     }),

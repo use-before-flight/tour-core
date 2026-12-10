@@ -22,6 +22,17 @@ const parentOf = (node) => {
     const parent = 'parentNode' in node ? node.parentNode : null;
     return typeof parent === 'object' ? parent : null;
 };
+// THE SCROLL VIEWS THAT HOLD AN ELEMENT, the innermost first. They are the
+// only boxes that clip it React Native can tell: a plain view's overflow is
+// a style it does not report, and a scroll view always clips.
+export const scrollViewsHolding = (element) => {
+    const found = [];
+    for (let node = parentOf(element); node !== null; node = parentOf(node)) {
+        if (isScrollView(node))
+            found.push(node);
+    }
+    return found;
+};
 // How far to scroll a box so that a span inside it comes into view with
 // the card's gap to spare: not at all while it lies within the box, or,
 // longer than the box, while its start does; otherwise as little as
@@ -50,9 +61,7 @@ export const revealInScrollViews = (element) => {
         width: measured.width,
         height: measured.height,
     };
-    for (let node = parentOf(element); node !== null; node = parentOf(node)) {
-        if (!isScrollView(node))
-            continue;
+    for (const node of scrollViewsHolding(element)) {
         const across = node.scrollWidth - node.clientWidth;
         const down = node.scrollHeight - node.clientHeight;
         if (across <= 1 && down <= 1)

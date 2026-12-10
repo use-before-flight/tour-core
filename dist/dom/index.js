@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useId, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
@@ -31,6 +32,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const cardRef = useRef(null);
     const platform = useMemo(() => ({
         measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
+        clipsOf: clipsInBrowser,
         reveal: revealInBrowser,
         announce: () => { },
     }), []);

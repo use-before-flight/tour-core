@@ -31,7 +31,8 @@ The built files are committed, so nothing is built on install. It needs React 19
 - **Skip**: marks every due card seen, on the screen or off it, and shows nothing more until another card is due. A card whose control is not drawn is not due, so it is untouched, and shows once its control is drawn.
 - **Withdrawn**: a card showing whose control has gone, or that the record now marks seen, is taken down unmarked, and the next due card shows in its place, the tour's progress kept. Showing a card marks nothing, so a withdrawn card shows again once its control is drawn again.
 - **Ring**: an outline round the whole of what a card explains, standing `TOUR_RING_GROWTH` points clear of it on every side, even where it runs past the screen's edge.
-- **On screen**: some part of the ring lies in the layer the card is drawn in. A card is drawn only while it is on screen, or while it rings nothing; it is still the card showing while it is not, waiting off screen with its control.
+- **Clipping box**: a box round a control that hides whatever of the control lies outside it. In a browser, a box whose overflow is anything but visible; in React Native on iOS, a scroll view. Each renderer says below which boxes it counts.
+- **On screen**: some part of what the card rings lies inside the layer the card is drawn in and inside every clipping box round its control. A card and its ring are drawn only while the card is on screen, or while it rings nothing; it is still the card showing while it is not, waiting with its control until the user scrolls it back into view.
 
 ## Use
 
@@ -103,17 +104,23 @@ The card holds a progress bar, its title and words, and Skip then Got it, so the
 
 Everything but the card lets presses through to the page: the user may scroll, type and press round a card, and a press that changes the page withdraws a card whose control goes. A dialog or sheet drawn over the page covers the card, which waits beneath it.
 
+As a card arrives, its control is scrolled into view, and the card and ring are drawn once some of the control can be seen: where the control starts hidden in a list, a moment after the card arrives, as the list's animated scroll brings it in. From then on, they are drawn only while some of the control can be seen, through the window and every clipping box round it. The ring is drawn whole, round the whole control, while any of it can be seen, and is not cut at a clipping box's edge. A user who scrolls the control out of its list sees the card and ring go, and come back as the control does. A control a clipping box hides for good, such as one in a section folded to no height or on a carousel's other slide, holds the tour while its card shows: the card is not drawn, and no other card shows until the control can be seen or goes.
+
 The card is a dialog named by its title, announced politely as it arrives; focus never moves to it, and its buttons are reached in the ordinary order. The progress bar is named by `labels.progress`.
 
 ### The DOM renderer
 
 `Tour` wraps the page in an element styled `display: contents`, so it has no box of its own. The card and ring are drawn through a portal into `document.body`, or into the element `container` names, in a layer fixed to the window, so no box that holds the page clips them or stacks over them, as long as no element round the container is transformed, filtered or contained, which would hold the layer to its own box instead. The card is announced from a live region already on the page as it arrives. A control is scrolled into view with the browser's `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, smoothly unless the user prefers reduced motion.
 
+The clipping boxes round a control are found once for each element a card rings, from the computed styles of the elements round it, through a shadow root to the element it hangs on, up to the document's body, whose overflow is the window's. A box counts where its overflow, on either axis, is anything but visible, and it holds the control as a containing block: a control drawn absolute escapes every box round it up to the first one positioned, and one drawn fixed escapes them all. A box whose overflow changes while the card shows is not seen to change until the control is drawn again.
+
 ### The native renderer
 
 `Tour` wraps the page in a `View` that fills its parent (`flex: 1`), and draws the card and ring as its last child, absolute over it; a `Modal` is drawn in a window of its own, over them. On iOS a card is announced through `AccessibilityInfo.announceForAccessibility`; on the web, where react-native-web's does nothing, from a live region already on the page.
 
-On the web a control is scrolled into view as the DOM renderer does it. On iOS, which has no `scrollIntoView`, `Tour` walks up from the control through `parentNode` to each scroll view that holds it, innermost first: a ScrollView adds its `scrollTo` to its own host element, so every ScrollView and list is found with nothing named to the tour. Where the control lies outside a scroll view whose content is larger than it, the scroll view is scrolled, animated, by as little as brings the control in with `TOUR_CARD_GAP` to spare, or brings its start in when it is longer than the scroll view, and the next scroll view out is asked with the control where that scroll will leave it.
+On the web a control is scrolled into view, and its clipping boxes found, as the DOM renderer does it, from the elements react-native-web draws. On iOS the clipping boxes round a control are the scroll views that hold it, found by the walk below: React Native does not report a plain view's overflow, so a view that hides its overflow does not hide a card, while a scroll view always clips.
+
+On iOS, which has no `scrollIntoView`, `Tour` walks up from the control through `parentNode` to each scroll view that holds it, innermost first: a ScrollView adds its `scrollTo` to its own host element, so every ScrollView and list is found with nothing named to the tour. Where the control lies outside a scroll view whose content is larger than it, the scroll view is scrolled, animated, by as little as brings the control in with `TOUR_CARD_GAP` to spare, or brings its start in when it is longer than the scroll view, and the next scroll view out is asked with the control where that scroll will leave it.
 
 ## Styles
 
@@ -155,8 +162,8 @@ A function that answers a cleanup calls in it what the card's ref answered, sinc
 
 `Tour` marks what it draws with fixed test ids, `data-testid` in the DOM renderer and `testID` in the native one, which react-native-web draws as `data-testid`: `tour-layer`, `tour-ring`, `tour-card`, `tour-card-title`, `tour-got-it` and `tour-skip`.
 
-- **The DOM renderer under jsdom or happy-dom.** Neither lays out, so every element measures as having no size, and only a card that rings nothing, such as the welcome, is due. To show a control's card, give its element's `getBoundingClientRect` a rectangle, and the layer's (`tour-layer`) the window's, since a card is drawn only while its ring lies in the layer. A look after a control registers waits for the next animation frame, so wait for one (`findBy…`, `waitFor`) or run frames yourself through a `requestAnimationFrame` of your own; Got it and Skip decide at once.
-- **The native renderer under React Native's Jest preset.** A ref on a `View`, `Text` or `TextInput` reaches the preset's stand-in for the host element, which answers neither `getBoundingClientRect` nor `compareDocumentPosition`. Give the stand-ins both, and the layer's a rectangle, as above.
+- **The DOM renderer under jsdom or happy-dom.** Neither lays out, so every element measures as having no size, and only a card that rings nothing, such as the welcome, is due. To show a control's card, give its element's `getBoundingClientRect` a rectangle, and the layer's (`tour-layer`) the window's, since a card is drawn only while some of its control lies in the layer. A box round the control clips it only where the test's DOM computes the box's overflow, from a style the test gives it, so give such a box a rectangle too. A look after a control registers waits for the next animation frame, so wait for one (`findBy…`, `waitFor`) or run frames yourself through a `requestAnimationFrame` of your own; Got it and Skip decide at once.
+- **The native renderer under React Native's Jest preset.** A ref on a `View`, `Text` or `TextInput` reaches the preset's stand-in for the host element, which answers neither `getBoundingClientRect` nor `compareDocumentPosition`. Give the stand-ins both, and the layer's a rectangle, as above. A stand-in clips a control as a scroll view where it is reached from the control through `parentNode` and has `scrollTo`, `getBoundingClientRect` and the DOM's scroll measures.
 
 To check that every declared card is reachable, draw each page inside one registry of your own and assert each card is registered: `createTourRegistry()`, `<TourRegistryProvider value={registry}>`, then `registry.items()`.
 

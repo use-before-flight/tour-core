@@ -4,8 +4,13 @@ import type { TourShowing } from '../tourDecide.js'
 import { showingItem } from '../tourDue.js'
 import { placeTourCard, TOUR_RING_GROWTH } from '../tourPlacement.js'
 import type { TourPlacement, TourSize } from '../tourPlacement.js'
-import type { TourRect, TourRegistry } from '../tourRegistry.js'
-import type { TourBaseProps, TourDisplay, TourPlatform } from './tourProps.js'
+import type { TourElement, TourRect, TourRegistry } from '../tourRegistry.js'
+import type {
+  TourBaseProps,
+  TourBox,
+  TourDisplay,
+  TourPlatform,
+} from './tourProps.js'
 
 export type TourFrameOptions = {
   readonly registry: TourRegistry
@@ -30,11 +35,44 @@ const grown = (rect: TourRect): TourRect => ({
   height: rect.height + 2 * TOUR_RING_GROWTH,
 })
 
-const overlaps = (rect: TourRect, size: TourSize): boolean =>
-  rect.left < size.width &&
-  rect.left + rect.width > 0 &&
-  rect.top < size.height &&
-  rect.top + rect.height > 0
+type Edges = {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
+const edges = (rect: TourRect): Edges => ({
+  left: rect.left,
+  top: rect.top,
+  right: rect.left + rect.width,
+  bottom: rect.top + rect.height,
+})
+
+const inside = (area: Edges, box: TourBox): Edges => {
+  const clip = edges(box.getBoundingClientRect())
+  return {
+    left: Math.max(area.left, clip.left),
+    top: Math.max(area.top, clip.top),
+    right: Math.min(area.right, clip.right),
+    bottom: Math.min(area.bottom, clip.bottom),
+  }
+}
+
+// Whether some of what a card rings can be seen in an area, the layer cut
+// down by every box that clips it, which may leave nothing. A control with
+// no width, or no height, is seen while it lies strictly inside the area.
+const seenIn = (rect: TourRect, area: Edges): boolean => {
+  const { left, top, right, bottom } = edges(rect)
+  return (
+    area.left < area.right &&
+    area.top < area.bottom &&
+    left < area.right &&
+    right > area.left &&
+    top < area.bottom &&
+    bottom > area.top
+  )
+}
 
 const sameRect = (a: TourRect | null, b: TourRect | null): boolean =>
   a === b ||
@@ -57,13 +95,16 @@ const sameDisplay = (a: TourDisplay | null, b: TourDisplay): boolean =>
   sameRect(a.keepClear, b.keepClear)
 
 // THE FRAME LOOP, for as long as a card shows: at every frame it measures
-// what the card rings and the layer, so the ring and card move with the
-// control as the page scrolls. It measures first as the card arrives,
-// before it is painted, so the card before it is never painted in its
-// place; and then it reveals the control and announces the card. When the
-// control has gone, it asks the conductor to look, once until the
-// conductor answers, which withdraws the card. A frame runs outside React,
-// so what it throws goes to `fail`, and it asks for no more frames.
+// what the card rings, the layer and the boxes that clip the control, so
+// the ring and card move with the control as the page scrolls, and are
+// drawn only while some of the control can be seen. It measures first as
+// the card arrives, before it is painted, so the card before it is never
+// painted in its place; and then it reveals the control and announces the
+// card. The boxes are found again only for a new element, as a list's row
+// drawn again is. When the control has gone, it asks the conductor to
+// look, once until the conductor answers, which withdraws the card. A
+// frame runs outside React, so what it throws goes to `fail`, and it asks
+// for no more frames.
 export const useTourFrame = (options: TourFrameOptions): TourDisplay | null => {
   const { registry, showing } = options
   const [display, setDisplay] = useState<TourDisplay | null>(null)
@@ -82,6 +123,10 @@ export const useTourFrame = (options: TourFrameOptions): TourDisplay | null => {
     let frame: number | null = null
     let first = true
     let asked = false
+    let clipped: {
+      readonly element: TourElement
+      readonly boxes: readonly TourBox[]
+    } | null = null
     const tick = () => {
       const { look, keepClear, platform } = latest.current
       const found = showingItem(registry.items(), card.id)
@@ -98,22 +143,29 @@ export const useTourFrame = (options: TourFrameOptions): TourDisplay | null => {
         if (found.rect !== null) platform.reveal(found.item.element)
         platform.announce(found.item.card)
       }
+      let seen = true
+      if (found.rect !== null) {
+        const { element } = found.item
+        if (clipped?.element !== element) {
+          clipped = { element, boxes: platform.clipsOf(element) }
+        }
+        seen = seenIn(found.rect, clipped.boxes.reduce(inside, edges(layer)))
+      }
       const rect = found.rect === null ? null : from(found.rect, layer)
       const ring = rect === null ? null : grown(rect)
       const clear =
         found.rect === null || keepClear === undefined
           ? null
           : keepClear(found.rect)
-      const size = { width: layer.width, height: layer.height }
       const next: TourDisplay = {
         key,
         card: found.item.card,
         progress: tourProgress(showing),
         rect,
         ring,
-        layer: size,
+        layer: { width: layer.width, height: layer.height },
         keepClear: clear === null ? null : from(clear, layer),
-        onScreen: ring === null || overlaps(ring, size),
+        onScreen: seen,
       }
       setDisplay((was) => (sameDisplay(was, next) ? was : next))
     }

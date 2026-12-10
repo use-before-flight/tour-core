@@ -230,13 +230,14 @@ describe('the tour, drawn with React DOM', () => {
     expect(title()).toBe('The a')
   })
 
-  it('draws a card only while some of its ring is in the window, and follows its control', () => {
+  it('draws a card only while some of its control is in the window, and follows its control', () => {
     const page = (rect: string) => (
       <Host>
         <Control spec={A} rect={rect} />
       </Host>
     )
-    const { rerender } = render(page(at(100, 900)))
+    // Its ring would reach into the window; the control does not.
+    const { rerender } = render(page(at(100, 802)))
     expect(told).toEqual(['a'])
     expect(screen.queryByTestId('tour-card')).toBeNull()
     expect(screen.queryByTestId('tour-ring')).toBeNull()
@@ -247,6 +248,98 @@ describe('the tour, drawn with React DOM', () => {
     rerender(page(at(100, 300)))
     frames.next()
     expect(style('tour-ring').top).toBe('296px')
+  })
+
+  // A list whose top is at 131, and a control 16 high scrolled up under it.
+  it('draws a card only while some of its control can be seen in the box that clips it, its ring whole', () => {
+    const page = (top: number) => (
+      <Host>
+        <div data-rect={at(0, 131, 1000, 400)} style={{ overflowY: 'auto' }}>
+          <Control spec={A} rect={at(100, top, 16, 16)} />
+        </div>
+      </Host>
+    )
+    const drawn = () =>
+      ['tour-card', 'tour-ring'].map(
+        (testId) => screen.queryByTestId(testId) !== null
+      )
+    const { rerender } = render(page(143))
+    expect(drawn()).toEqual([true, true])
+    rerender(page(120))
+    frames.next()
+    expect(drawn()).toEqual([true, true])
+    expect([style('tour-ring').top, style('tour-ring').height]).toEqual([
+      '116px',
+      '24px',
+    ])
+    rerender(page(100))
+    frames.next()
+    expect(drawn()).toEqual([false, false])
+    rerender(page(-10))
+    frames.next()
+    expect(drawn()).toEqual([false, false])
+    rerender(page(143))
+    frames.next()
+    expect(title()).toBe('The a')
+    expect(told).toEqual(['a'])
+    expect(written).toEqual([])
+  })
+
+  it('leaves out a box round the control whose overflow is visible', () => {
+    render(
+      <Host>
+        <div data-rect={at(0, 131, 1000, 400)}>
+          <Control spec={A} rect={at(100, 100, 16, 16)} />
+        </div>
+      </Host>
+    )
+    expect(title()).toBe('The a')
+  })
+
+  it('leaves out a box the control escapes, drawn absolute or fixed', () => {
+    const drawnWhen = (position: 'absolute' | 'fixed', held: boolean) => {
+      const { unmount } = render(
+        <Host>
+          <div
+            data-rect={at(0, 131, 1000, 400)}
+            style={{
+              overflow: 'hidden',
+              position: held ? 'relative' : undefined,
+            }}
+          >
+            <div style={{ position }}>
+              <Control spec={A} rect={at(100, 100, 16, 16)} />
+            </div>
+          </div>
+        </Host>
+      )
+      const drawn = title() !== null
+      unmount()
+      return drawn
+    }
+    expect(drawnWhen('absolute', false)).toBe(true)
+    expect(drawnWhen('absolute', true)).toBe(false)
+    expect(drawnWhen('fixed', true)).toBe(true)
+  })
+
+  it('finds the boxes again for a control drawn again as a new element', () => {
+    const control = <Control spec={A} rect={at(100, 100, 16, 16)} />
+    const page = (inList: boolean) => (
+      <Host>
+        {inList ? (
+          <div data-rect={at(0, 131, 1000, 400)} style={{ overflowY: 'auto' }}>
+            {control}
+          </div>
+        ) : (
+          control
+        )}
+      </Host>
+    )
+    const { rerender } = render(page(true))
+    expect(title()).toBeNull()
+    rerender(page(false))
+    frames.next()
+    expect(title()).toBe('The a')
   })
 
   it('scrolls each card’s control into view once, as the card arrives', () => {

@@ -20,8 +20,10 @@ export interface TourBaseProps {
     keepClear?: (ring: TourRect) => TourRect | null;
     children?: ReactNode;
 }
+export type TourBox = Pick<TourElement, 'getBoundingClientRect'>;
 export type TourPlatform = {
     readonly measureLayer: () => TourRect | null;
+    readonly clipsOf: (element: TourElement) => readonly TourBox[];
     readonly reveal: (element: TourElement) => void;
     readonly announce: (card: TourCardSpec) => void;
 };

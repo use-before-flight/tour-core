@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from 'bun:test'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
@@ -162,10 +170,22 @@ const Control = ({ spec, rect = at(100, 100) }: ControlProps) => (
 
 let written: TourSeen[] = []
 
+// React Native's views have no `scrollTo`: a ScrollView adds its own to its
+// host element, and the tour knows a scroll view by it. Every element of
+// the suite's DOM has one, so it is taken away while these tests run.
+const scrollTo = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTo')
+
 beforeEach(() => {
   written = []
   platform.OS = 'ios'
   announced.mockClear()
+  Reflect.deleteProperty(Element.prototype, 'scrollTo')
+})
+
+afterEach(() => {
+  if (scrollTo !== undefined) {
+    Object.defineProperty(Element.prototype, 'scrollTo', scrollTo)
+  }
 })
 
 const Host = ({ children }: { children?: ReactNode }) => {
@@ -188,6 +208,45 @@ const styleOf = (testId: string): Record<string, unknown> =>
   JSON.parse(screen.getByTestId(testId).dataset.style ?? '{}')
 
 const title = () => screen.queryByTestId('tour-card-title')?.textContent ?? null
+
+const drawn = () =>
+  ['tour-card', 'tour-ring'].map(
+    (testId) => screen.queryByTestId(testId) !== null
+  )
+
+type ScrollTo = { x: number; y: number; animated: boolean }
+
+interface ScrollViewProps {
+  rect: string
+  scrollTo?: (to: ScrollTo) => void
+  children: ReactNode
+}
+
+// A ScrollView's host element, as React Native makes it: it answers the
+// DOM's scroll measures, and the ScrollView adds its own `scrollTo`.
+const ScrollView = ({
+  rect,
+  scrollTo = () => {},
+  children,
+}: ScrollViewProps) => (
+  <div
+    data-rect={rect}
+    ref={(element) => {
+      if (element === null) return
+      Object.defineProperties(element, {
+        scrollTo: { value: scrollTo, configurable: true },
+        scrollTop: { value: 0, configurable: true },
+        scrollLeft: { value: 0, configurable: true },
+        scrollHeight: { value: 2000, configurable: true },
+        scrollWidth: { value: 1000, configurable: true },
+        clientHeight: { value: 400, configurable: true },
+        clientWidth: { value: 1000, configurable: true },
+      })
+    }}
+  >
+    {children}
+  </div>
+)
 
 describe('the tour, drawn with React Native', () => {
   it('shows the first due card in page order, ringed, over the page', () => {
@@ -301,29 +360,10 @@ describe('the tour, drawn with React Native', () => {
   })
 
   it('on iOS, scrolls the scroll view that holds a card’s control', () => {
-    const scrollTo = mock((_to: object) => {})
-    const ScrollView = ({ children }: { children: ReactNode }) => (
-      <div
-        data-rect={at(0, 0, 1000, 400)}
-        ref={(element) => {
-          if (element === null) return
-          Object.defineProperties(element, {
-            scrollTo: { value: scrollTo, configurable: true },
-            scrollTop: { value: 0, configurable: true },
-            scrollLeft: { value: 0, configurable: true },
-            scrollHeight: { value: 2000, configurable: true },
-            scrollWidth: { value: 1000, configurable: true },
-            clientHeight: { value: 400, configurable: true },
-            clientWidth: { value: 1000, configurable: true },
-          })
-        }}
-      >
-        {children}
-      </div>
-    )
+    const scrollTo = mock((_to: ScrollTo) => {})
     render(
       <Host>
-        <ScrollView>
+        <ScrollView rect={at(0, 0, 1000, 400)} scrollTo={scrollTo}>
           <Control spec={A} rect={at(100, 600)} />
         </ScrollView>
       </Host>
@@ -331,6 +371,51 @@ describe('the tour, drawn with React Native', () => {
     expect(scrollTo.mock.calls).toEqual([
       [{ x: 0, y: 640 - 400 + 12, animated: true }],
     ])
+  })
+
+  // A list whose top is at 131, and a control 16 high scrolled up under it.
+  it('on iOS, draws a card only while some of its control can be seen in the scroll view that holds it, its ring whole', () => {
+    const page = (top: number) => (
+      <Host>
+        <ScrollView rect={at(0, 131, 1000, 400)}>
+          <Control spec={A} rect={at(100, top, 16, 16)} />
+        </ScrollView>
+      </Host>
+    )
+    const { rerender } = render(page(143))
+    expect(drawn()).toEqual([true, true])
+    rerender(page(120))
+    frames.next()
+    expect(drawn()).toEqual([true, true])
+    expect(styleOf('tour-ring')).toMatchObject({ top: 116, height: 24 })
+    rerender(page(100))
+    frames.next()
+    expect(drawn()).toEqual([false, false])
+    rerender(page(-10))
+    frames.next()
+    expect(drawn()).toEqual([false, false])
+    rerender(page(143))
+    frames.next()
+    expect(title()).toBe('The a')
+    expect(written).toEqual([])
+  })
+
+  // React Native does not report a view's overflow, so on iOS only a scroll
+  // view clips; on the web, react-native-web's elements report theirs.
+  it('counts a plain view that clips on the web, and not on iOS', () => {
+    const page = (
+      <Host>
+        <div data-rect={at(0, 131, 1000, 400)} style={{ overflow: 'hidden' }}>
+          <Control spec={A} rect={at(100, 100, 16, 16)} />
+        </div>
+      </Host>
+    )
+    const { unmount } = render(page)
+    expect(drawn()).toEqual([true, true])
+    unmount()
+    platform.OS = 'web'
+    render(page)
+    expect(drawn()).toEqual([false, false])
   })
 
   it('on the web, has the browser scroll a card’s control into view', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
 import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
 import {
@@ -80,6 +81,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const platform = useMemo<TourPlatform>(
     () => ({
       measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
+      clipsOf: clipsInBrowser,
       reveal: revealInBrowser,
       announce: () => {},
     }),

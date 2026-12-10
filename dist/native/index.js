@@ -1,12 +1,13 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
+import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
 import { TOUR_SCREEN_EDGE } from '../tourPlacement.js';
 import { TourRegistryProvider } from '../useTourItem.js';
-import { revealInScrollViews } from './revealInScrollViews.js';
+import { revealInScrollViews, scrollViewsHolding, } from './revealInScrollViews.js';
 export * from '../index.js';
 // Made with StyleSheet.create, because react-native-web draws a view that
 // lets presses pass by it to the page only from a style made so: `box-none`
@@ -26,14 +27,15 @@ const box = (rect) => ({
     height: rect.height,
 });
 // On the web, react-native-web draws a browser's elements, which scroll
-// themselves into view; elsewhere the scroll views that hold the control
-// are walked.
+// themselves into view and report every box's overflow; elsewhere the
+// scroll views that hold the control are walked.
 const reveal = (element) => {
     if (Platform.OS === 'web')
         revealInBrowser(element);
     else
         revealInScrollViews(element);
 };
+const clipsOf = (element) => Platform.OS === 'web' ? clipsInBrowser(element) : scrollViewsHolding(element);
 // iOS reads this; react-native-web's does nothing, and the card's live
 // region is announced instead.
 const announce = (card) => {
@@ -60,6 +62,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const cardRef = useRef(null);
     const platform = useMemo(() => ({
         measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
+        clipsOf,
         reveal,
         announce,
     }), []);

@@ -44,11 +44,18 @@ export interface TourBaseProps {
   children?: ReactNode
 }
 
+// A box round a control that hides whatever of it lies outside the box.
+export type TourBox = Pick<TourElement, 'getBoundingClientRect'>
+
 // WHAT A RENDERER DOES ITS OWN WAY.
 export type TourPlatform = {
   // Where the layer the card is drawn in lies, in the window's
   // coordinates; null until it is drawn.
   readonly measureLayer: () => TourRect | null
+  // The boxes round the element that clip it. Asked once for each element
+  // a card rings, as finding them may read styles, and each is measured
+  // at every frame.
+  readonly clipsOf: (element: TourElement) => readonly TourBox[]
   // Scrolls what holds the element so it comes into view.
   readonly reveal: (element: TourElement) => void
   readonly announce: (card: TourCardSpec) => void
@@ -67,7 +74,8 @@ export type TourDisplay = {
   readonly ring: TourRect | null
   readonly layer: TourSize
   readonly keepClear: TourRect | null
-  // Whether the ring and card are drawn: while some of the ring lies in
-  // the layer, or it rings nothing.
+  // Whether the ring and card are drawn: while some of what the card
+  // rings can be seen, inside the layer and every box that clips it, or
+  // it rings nothing.
   readonly onScreen: boolean
 }
