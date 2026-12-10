@@ -7,5 +7,6 @@ export type TourStyles = {
 };
 export interface TourProps extends TourBaseProps {
     styles: TourStyles;
+    container?: Element | null;
 }
-export declare const Tour: ({ welcome, onFailure, children, ...rest }: TourProps) => import("react").JSX.Element;
+export declare const Tour: ({ welcome, onFailure, container, children, ...rest }: TourProps) => import("react").JSX.Element;

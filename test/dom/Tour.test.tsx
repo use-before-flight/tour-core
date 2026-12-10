@@ -91,6 +91,7 @@ interface HostProps {
   seen?: TourSeen
   keepClear?: (ring: TourRect) => TourRect | null
   labels?: { gotIt?: string; skip?: string }
+  container?: Element | null
 }
 
 // An application's host: it keeps the record and hands it back.
@@ -100,6 +101,7 @@ const Host = ({
   seen = {},
   keepClear,
   labels,
+  container,
 }: HostProps) => {
   const [record, setRecord] = useState(() => readTourSeen(seen))
   return (
@@ -118,6 +120,7 @@ const Host = ({
       }}
       keepClear={keepClear}
       labels={labels}
+      container={container}
       styles={STYLES}
     >
       {children}
@@ -303,6 +306,33 @@ describe('the tour, drawn with React DOM', () => {
       </Host>
     )
     expect(style('tour-card').left).toBe(`${400 - TOUR_CARD_GAP}px`)
+  })
+
+  it('draws into the page’s body, or into an element the application names once it is given', () => {
+    const { unmount } = render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(screen.getByTestId('tour-layer').parentElement).toBe(document.body)
+    unmount()
+
+    const named = document.createElement('div')
+    document.body.append(named)
+    const { rerender } = render(
+      <Host container={null}>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(screen.queryByTestId('tour-layer')).toBeNull()
+    rerender(
+      <Host container={named}>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(screen.getByTestId('tour-layer').parentElement).toBe(named)
+    expect(title()).toBe('The a')
+    named.remove()
   })
 
   it('dresses each part with its class, and marks each with its test id', () => {

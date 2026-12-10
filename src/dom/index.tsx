@@ -36,6 +36,13 @@ export type TourStyles = { readonly [Slot in TourSlot]?: string }
 
 export interface TourProps extends TourBaseProps {
   styles: TourStyles
+  // WHERE THE CARD AND RING ARE DRAWN: into the page's body, unless the
+  // application names an element of its own, from which they inherit
+  // what the page sets by its ancestors (a theme chosen by an attribute,
+  // the type) and which the application can mark as it marks its own
+  // content. Null draws nothing until it is given, as an element the
+  // application keeps in state is null at its first drawing.
+  container?: Element | null
 }
 
 // Over the whole window, whatever holds `Tour`, taking no press itself.
@@ -56,7 +63,7 @@ const box = (rect: TourRect): CSSProperties => ({
 
 interface LayerProps extends Omit<
   TourProps,
-  'welcome' | 'onFailure' | 'children'
+  'welcome' | 'onFailure' | 'container' | 'children'
 > {
   registry: TourRegistry
   fail: (error: unknown) => void
@@ -180,19 +187,27 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
 // page its registry, registers the welcome on its own wrapper, which holds
 // the page and so comes first in page order without a box of its own, and
 // draws the card showing.
-export const Tour = ({ welcome, onFailure, children, ...rest }: TourProps) => {
+export const Tour = ({
+  welcome,
+  onFailure,
+  container,
+  children,
+  ...rest
+}: TourProps) => {
   const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure)
+  const into = container === undefined ? document.body : container
   return (
     <TourRegistryProvider value={registry}>
       <div ref={welcomeRef} style={{ display: 'contents' }}>
         {children}
       </div>
       {!failed &&
+        into !== null &&
         createPortal(
           <TourBoundary onError={fail}>
             <Layer {...rest} registry={registry} fail={fail} />
           </TourBoundary>,
-          document.body
+          into
         )}
     </TourRegistryProvider>
   )

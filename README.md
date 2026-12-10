@@ -94,6 +94,7 @@ expect(tourCardFaults(ALL_CARDS)).toEqual([])
 - `labels`: the button words and the progress bar's name, `{ gotIt, skip, progress }`, each optional: Got it, Skip and Tour progress by default.
 - `onShowing(showing)`: called after every look, Got it and Skip with the card showing, a `TourShowing` (`card`, `passed`, the cards shown before it, and `count`, what the progress is counted out of), or `null`; and with `null` as `Tour` goes or fails while a card shows. For an application that does something while a card shows, such as pausing a clock.
 - `onFailure(error)`: something of the tour's threw, the application's own callbacks included. `Tour` reports it once and draws nothing more until it is mounted again; the page is drawn as before. Looks and frames run outside React, where no error boundary catches them, so `Tour` catches them itself, and keeps an error boundary of its own round the card.
+- `container` (DOM only): the element the card and ring are drawn into, as its last child, in place of the page's body: for an application whose page takes something by inheritance from an ancestor the body lies outside, such as a theme chosen by an attribute on its root, or which marks the card as it marks its own content. `null` draws nothing until the element is given, as one kept in state is `null` at the first drawing.
 - `keepClear(ring)`: a rectangle the card must not cover, given the whole of what it rings, both in the window's coordinates, or `null`. The card stands beside it, to its left if there is room and else to its right, level with the ring: for a card explaining a row of an open menu, which should stand beside the menu. Asked at every frame.
 
 ## What it draws
@@ -106,7 +107,7 @@ The card is a dialog named by its title, announced politely as it arrives; focus
 
 ### The DOM renderer
 
-`Tour` wraps the page in an element styled `display: contents`, so it has no box of its own. The card and ring are drawn through a portal into `document.body`, in a layer fixed to the window, so no box that holds the page clips them or stacks over them. The card is announced from a live region already on the page as it arrives. A control is scrolled into view with the browser's `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, smoothly unless the user prefers reduced motion.
+`Tour` wraps the page in an element styled `display: contents`, so it has no box of its own. The card and ring are drawn through a portal into `document.body`, or into the element `container` names, in a layer fixed to the window, so no box that holds the page clips them or stacks over them, as long as no element round the container is transformed, filtered or contained, which would hold the layer to its own box instead. The card is announced from a live region already on the page as it arrives. A control is scrolled into view with the browser's `scrollIntoView({ block: 'nearest', inline: 'nearest' })`, smoothly unless the user prefers reduced motion.
 
 ### The native renderer
 

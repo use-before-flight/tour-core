@@ -65,8 +65,10 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
 // page its registry, registers the welcome on its own wrapper, which holds
 // the page and so comes first in page order without a box of its own, and
 // draws the card showing.
-export const Tour = ({ welcome, onFailure, children, ...rest }) => {
+export const Tour = ({ welcome, onFailure, container, children, ...rest }) => {
     const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure);
+    const into = container === undefined ? document.body : container;
     return (_jsxs(TourRegistryProvider, { value: registry, children: [_jsx("div", { ref: welcomeRef, style: { display: 'contents' }, children: children }), !failed &&
-                createPortal(_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }), document.body)] }));
+                into !== null &&
+                createPortal(_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }), into)] }));
 };
