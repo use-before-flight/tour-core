@@ -2,7 +2,7 @@
 // the box. A test's DOM that computes no overflow answers nothing.
 const CLIPS = /\b(?:hidden|clip|scroll|auto|overlay)\b/;
 const clips = (overflow) => CLIPS.test(overflow);
-const isElement = (node) => typeof Element === 'function' && node instanceof Element;
+export const isElement = (node) => typeof Element === 'function' && node instanceof Element;
 // The element's parent, or, out of a shadow root, the element it hangs on.
 const parentOf = (node) => {
     if (node.parentElement !== null)

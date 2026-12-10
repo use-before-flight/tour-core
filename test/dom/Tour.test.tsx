@@ -377,7 +377,7 @@ describe('the tour, drawn with React DOM', () => {
     }
   })
 
-  it('scrolls a control into view with the card’s gap to spare, and puts its own scroll margin back', () => {
+  it('scrolls a control into view with the card’s gap to spare, or its own larger scroll margin, and puts its own back', () => {
     const margins: string[][] = []
     const sides = ['top', 'right', 'bottom', 'left']
     const scrolled = spyOn(
@@ -394,7 +394,7 @@ describe('the tour, drawn with React DOM', () => {
       <div
         data-rect={at(100, 100)}
         data-control="a"
-        style={{ scrollMarginTop: 5 }}
+        style={{ scrollMarginTop: 47, scrollMarginBottom: 5 }}
         ref={useTourItem(A)}
       />
     )
@@ -404,13 +404,13 @@ describe('the tour, drawn with React DOM', () => {
           <Margined />
         </Host>
       )
-      expect(margins).toEqual([sides.map(() => `${TOUR_CARD_GAP}px`)])
+      expect(margins).toEqual([['47px', '12px', '12px', '12px']])
       const own = document.querySelector<HTMLElement>('[data-control="a"]')
       expect(
         sides.map((side) =>
           own?.style.getPropertyValue(`scroll-margin-${side}`)
         )
-      ).toEqual(['5px', '', '', ''])
+      ).toEqual(['47px', '', '5px', ''])
     } finally {
       scrolled.mockRestore()
     }

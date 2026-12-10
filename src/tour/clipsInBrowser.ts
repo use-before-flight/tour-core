@@ -7,7 +7,7 @@ const CLIPS = /\b(?:hidden|clip|scroll|auto|overlay)\b/
 
 const clips = (overflow: string): boolean => CLIPS.test(overflow)
 
-const isElement = (node: unknown): node is Element =>
+export const isElement = (node: unknown): node is Element =>
   typeof Element === 'function' && node instanceof Element
 
 // The element's parent, or, out of a shadow root, the element it hangs on.
