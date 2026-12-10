@@ -8,12 +8,16 @@ import { TOUR_SCREEN_EDGE } from '../tourPlacement.js';
 import { TourRegistryProvider } from '../useTourItem.js';
 import { revealInScrollViews } from './revealInScrollViews.js';
 export * from '../index.js';
-const FILL = { flex: 1 };
-// Over the whole of `Tour`, taking no press itself.
-const LAYER = {
-    ...StyleSheet.absoluteFill,
-    pointerEvents: 'box-none',
-};
+// Made with StyleSheet.create, because react-native-web draws a view that
+// lets presses pass by it to the page only from a style made so: `box-none`
+// has no CSS of its own, and in a style written straight onto the element
+// it is dropped, and the layer takes every press.
+const FIXED = StyleSheet.create({
+    fill: { flex: 1 },
+    // Over the whole of `Tour`, taking no press itself.
+    layer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
+    ring: { pointerEvents: 'none' },
+});
 const box = (rect) => ({
     position: 'absolute',
     left: rect.left,
@@ -76,7 +80,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
     const percent = drawn === null ? 0 : Math.round(drawn.progress * 100);
-    return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [styles.layer, LAYER], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), { pointerEvents: 'none' }] })), _jsx(View, { "aria-live": "polite", style: LAYER, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
+    return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
                         styles.card,
                         {
                             position: 'absolute',
@@ -107,5 +111,5 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
 // draws the card showing as the wrapper's last child, over the page.
 export const Tour = ({ welcome, onFailure, children, ...rest }) => {
     const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure);
-    return (_jsx(TourRegistryProvider, { value: registry, children: _jsxs(View, { ref: welcomeRef, style: FILL, children: [children, !failed && (_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }))] }) }));
+    return (_jsx(TourRegistryProvider, { value: registry, children: _jsxs(View, { ref: welcomeRef, style: FIXED.fill, children: [children, !failed && (_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }))] }) }));
 };

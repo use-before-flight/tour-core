@@ -68,13 +68,16 @@ export interface TourProps extends TourBaseProps {
   styles: TourStyles
 }
 
-const FILL: ViewStyle = { flex: 1 }
-
-// Over the whole of `Tour`, taking no press itself.
-const LAYER: ViewStyle = {
-  ...StyleSheet.absoluteFill,
-  pointerEvents: 'box-none',
-}
+// Made with StyleSheet.create, because react-native-web draws a view that
+// lets presses pass by it to the page only from a style made so: `box-none`
+// has no CSS of its own, and in a style written straight onto the element
+// it is dropped, and the layer takes every press.
+const FIXED = StyleSheet.create({
+  fill: { flex: 1 },
+  // Over the whole of `Tour`, taking no press itself.
+  layer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
+  ring: { pointerEvents: 'none' },
+})
 
 const box = (rect: TourRect): ViewStyle => ({
   position: 'absolute',
@@ -186,15 +189,19 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const percent = drawn === null ? 0 : Math.round(drawn.progress * 100)
 
   return (
-    <View ref={layerRef} testID="tour-layer" style={[styles.layer, LAYER]}>
+    <View
+      ref={layerRef}
+      testID="tour-layer"
+      style={[styles.layer, FIXED.layer]}
+    >
       {drawn?.ring && (
         <View
           aria-hidden
           testID="tour-ring"
-          style={[styles.ring, box(drawn.ring), { pointerEvents: 'none' }]}
+          style={[styles.ring, box(drawn.ring), FIXED.ring]}
         />
       )}
-      <View aria-live="polite" style={LAYER}>
+      <View aria-live="polite" style={FIXED.layer}>
         {drawn !== null && (
           <View
             ref={cardRef}
@@ -275,7 +282,7 @@ export const Tour = ({ welcome, onFailure, children, ...rest }: TourProps) => {
   const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure)
   return (
     <TourRegistryProvider value={registry}>
-      <View ref={welcomeRef} style={FILL}>
+      <View ref={welcomeRef} style={FIXED.fill}>
         {children}
         {!failed && (
           <TourBoundary onError={fail}>

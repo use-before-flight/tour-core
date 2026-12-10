@@ -26,10 +26,16 @@ interface HostProps {
   ref?: Ref<HTMLElement>
 }
 
+// Each view's style as it was handed over, by test id, and every style made
+// with StyleSheet.create, which react-native-web compiles into rules.
+const handed = new Map<string, unknown>()
+const created = new WeakSet<object>()
+
 const host =
   (tag: 'div' | 'span') =>
-  ({ testID, nativeID, style, children, ref, ...rest }: HostProps) =>
-    createElement(
+  ({ testID, nativeID, style, children, ref, ...rest }: HostProps) => {
+    if (testID !== undefined) handed.set(testID, style)
+    return createElement(
       tag,
       {
         ...rest,
@@ -40,6 +46,7 @@ const host =
       },
       children
     )
+  }
 
 type PressState = { pressed: boolean }
 
@@ -97,7 +104,12 @@ mock.module('react-native', () => ({
       top: 0,
       bottom: 0,
     },
-    create: <T,>(styles: T) => styles,
+    create: <T extends object>(styles: T) => {
+      for (const style of Object.values(styles)) {
+        if (typeof style === 'object' && style !== null) created.add(style)
+      }
+      return styles
+    },
   },
   Platform: platform,
   AccessibilityInfo: { announceForAccessibility: announced },
@@ -206,6 +218,29 @@ describe('the tour, drawn with React Native', () => {
       top: 152,
       opacity: 1,
     })
+  })
+
+  // react-native-web lets presses pass by a view only from a style made with
+  // StyleSheet.create; written straight onto the element, `box-none` is lost.
+  it('lets presses pass by the layer and the ring in styles StyleSheet.create made', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    const passing = (testId: string, value: string) =>
+      [handed.get(testId)]
+        .flat(Infinity)
+        .some(
+          (style) =>
+            typeof style === 'object' &&
+            style !== null &&
+            created.has(style) &&
+            'pointerEvents' in style &&
+            style.pointerEvents === value
+        )
+    expect(passing('tour-layer', 'box-none')).toBe(true)
+    expect(passing('tour-ring', 'none')).toBe(true)
   })
 
   it('marks the card at Got it and shows the next at once, and marks every due card at Skip', () => {
