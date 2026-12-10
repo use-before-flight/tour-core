@@ -377,6 +377,45 @@ describe('the tour, drawn with React DOM', () => {
     }
   })
 
+  it('scrolls a control into view with the card’s gap to spare, and puts its own scroll margin back', () => {
+    const margins: string[][] = []
+    const sides = ['top', 'right', 'bottom', 'left']
+    const scrolled = spyOn(
+      HTMLElement.prototype,
+      'scrollIntoView'
+    ).mockImplementation(function (this: HTMLElement) {
+      margins.push(
+        sides.map((side) =>
+          this.style.getPropertyValue(`scroll-margin-${side}`)
+        )
+      )
+    })
+    const Margined = () => (
+      <div
+        data-rect={at(100, 100)}
+        data-control="a"
+        style={{ scrollMarginTop: 5 }}
+        ref={useTourItem(A)}
+      />
+    )
+    try {
+      render(
+        <Host>
+          <Margined />
+        </Host>
+      )
+      expect(margins).toEqual([sides.map(() => `${TOUR_CARD_GAP}px`)])
+      const own = document.querySelector<HTMLElement>('[data-control="a"]')
+      expect(
+        sides.map((side) =>
+          own?.style.getPropertyValue(`scroll-margin-${side}`)
+        )
+      ).toEqual(['5px', '', '', ''])
+    } finally {
+      scrolled.mockRestore()
+    }
+  })
+
   it('lets every press but the card’s pass by to the page', () => {
     const pressed = mock(() => {})
     render(

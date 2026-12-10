@@ -418,12 +418,15 @@ describe('the tour, drawn with React Native', () => {
     expect(drawn()).toEqual([false, false])
   })
 
-  it('on the web, has the browser scroll a card’s control into view', () => {
+  it('on the web, has the browser scroll a card’s control into view, with the card’s gap to spare', () => {
     platform.OS = 'web'
+    const margins: string[] = []
     const scrolled = spyOn(
       HTMLElement.prototype,
       'scrollIntoView'
-    ).mockImplementation(function (this: HTMLElement) {})
+    ).mockImplementation(function (this: HTMLElement) {
+      margins.push(this.style.getPropertyValue('scroll-margin-bottom'))
+    })
     try {
       render(
         <Host>
@@ -431,9 +434,10 @@ describe('the tour, drawn with React Native', () => {
         </Host>
       )
       expect(scrolled).toHaveBeenCalledTimes(1)
-      expect(scrolled.mock.contexts[0]).toBe(
-        document.querySelector('[data-control="a"]')
-      )
+      const control = document.querySelector<HTMLElement>('[data-control="a"]')
+      expect(scrolled.mock.contexts[0]).toBe(control)
+      expect(margins).toEqual(['12px'])
+      expect(control?.style.getPropertyValue('scroll-margin-bottom')).toBe('')
     } finally {
       scrolled.mockRestore()
     }
