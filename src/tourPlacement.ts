@@ -1,8 +1,7 @@
 import type { TourRect } from './tourRegistry.js'
 
 // WHERE THE CARD GOES, from where it is going to be drawn, the screen's
-// size and the card's own, so an application can place it before it is
-// painted:
+// size and the card's own, so it can be placed before it is painted:
 //   - ringing nothing: the middle of the screen;
 //   - with a rectangle to keep clear of (a menu the card explains a row
 //     of): beside it, to its left if there is room and else to its right,
@@ -17,6 +16,10 @@ export type TourPlacement = { readonly left: number; readonly top: number }
 
 // Between a card and what it rings.
 export const TOUR_CARD_GAP = 12
+
+// How far the ring stands clear of its control on every side, inside the
+// card's gap.
+export const TOUR_RING_GROWTH = 4
 
 // Clear of the screen's edges, so a card never touches them.
 export const TOUR_SCREEN_EDGE = 8

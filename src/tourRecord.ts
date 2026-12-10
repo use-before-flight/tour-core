@@ -35,7 +35,10 @@ export const readTourSeen = (raw: unknown): Record<string, number> => {
 }
 
 // Unseen: never seen, or seen at a lower revision than the card's own.
-export const isUnseen = (card: TourCardSpec, seen: TourSeen): boolean => {
+export const isUnseen = (
+  card: Pick<TourCardSpec, 'id' | 'revision'>,
+  seen: TourSeen
+): boolean => {
   const revision = Object.prototype.hasOwnProperty.call(seen, card.id)
     ? seen[card.id]
     : undefined
@@ -43,7 +46,7 @@ export const isUnseen = (card: TourCardSpec, seen: TourSeen): boolean => {
 }
 
 // The entries that mark cards seen, at their revisions: one card for
-// Next, every due card for Skip.
+// Got it, every due card for Skip.
 export const cardsSeen = (
   cards: readonly TourCardSpec[]
 ): Record<string, number> => {
