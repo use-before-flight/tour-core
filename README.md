@@ -99,7 +99,7 @@ expect(tourCardFaults(ALL_CARDS)).toEqual([])
 
 ## What it draws
 
-The card holds a progress bar, its title and words, and Skip then Got it, so the eye ends on Got it. It stands below its ring if all of it fits there, else above, centred on it and kept on the screen; in the middle when it fits on neither side or rings nothing (`placeTourCard`). It is placed before it is painted, from its own size.
+The card holds a progress bar, its title and words, and Skip then Got it, so the eye ends on Got it. It stands below its ring if all of it fits there, else above, centred on it and kept on the screen; in the middle when it fits on neither side or rings nothing; but beside the ring, to its left if there is room and else to its right, level with it, where the middle would cover the ring, as round an edge the height of the screen, since the user may use what the ring holds (`placeTourCard`). It is placed before it is painted, from its own size.
 
 Everything but the card lets presses through to the page: the user may scroll, type and press round a card, and a press that changes the page withdraws a card whose control goes. A dialog or sheet drawn over the page covers the card, which waits beneath it.
 

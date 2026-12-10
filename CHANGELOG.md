@@ -13,6 +13,7 @@
 - The ref `useTourItem` answers registers its element and answers the way to unregister it; handed `null`, by a function that hands it on and answers nothing, it unregisters every element it registered. It no longer waits for React to finish drawing before letting go, and no longer keeps an element still on the page.
 - `TourElement` no longer has `isConnected`: an element React hides has no size, so it is not drawn.
 - `interactable` goes from `TourCardSpec`: every card lets the user use what it rings.
+- `placeTourCard` stands a card beside its ring, to its left if there is room and else to its right, level with it, where the middle of the screen would cover the ring, as round an edge the height of the screen: the user may use what the ring holds while the card shows. Before, such a card stood in the middle, over the ring.
 - `TOUR_RING_GROWTH`, how far the ring stands clear of its control. `isUnseen` takes anything with an id and a revision.
 - `react-dom` and `react-native` (0.82 or later) are optional peer dependencies, each needed by its renderer alone.
 - Dependabot keeps the packages current: weekly, minor and patch bumps grouped, majors alone, and the workflow's actions; React, React DOM and React Native move by hand with the App's React Native upgrade.

@@ -8,7 +8,12 @@ import type { TourRect } from './tourRegistry.js'
 //     level with the ring, so the card covers none of it;
 //   - otherwise: below the ring if all of the card fits there, else above
 //     it, centred on it either way and kept on the screen;
-//   - in the middle of the screen when it fits on no side.
+//   - in the middle of the screen when it fits on neither; but where the
+//     middle would cover the ring, as round an edge that runs the height
+//     of the screen, beside the ring, to its left if there is room and
+//     else to its right, level with it, since the user may use what the
+//     ring holds while the card shows. With no room there either, as round
+//     something nearly as wide as the screen, the middle.
 
 export type TourSize = { readonly width: number; readonly height: number }
 
@@ -23,6 +28,16 @@ export const TOUR_RING_GROWTH = 4
 
 // Clear of the screen's edges, so a card never touches them.
 export const TOUR_SCREEN_EDGE = 8
+
+const covers = (
+  placed: TourPlacement,
+  card: TourSize,
+  ring: TourRect
+): boolean =>
+  placed.left < ring.left + ring.width &&
+  ring.left < placed.left + card.width &&
+  placed.top < ring.top + ring.height &&
+  ring.top < placed.top + card.height
 
 const centred = (card: TourSize, screen: TourSize): TourPlacement => ({
   left: Math.max(TOUR_SCREEN_EDGE, (screen.width - card.width) / 2),
@@ -84,5 +99,7 @@ export const placeTourCard = ({
   if (onScreen(below, card, screen)) return { left, top: below }
   const above = ring.top - TOUR_CARD_GAP - card.height
   if (onScreen(above, card, screen)) return { left, top: above }
-  return centred(card, screen)
+  const middle = centred(card, screen)
+  if (!covers(middle, card, ring)) return middle
+  return beside(ring, ring, card, screen) ?? middle
 }

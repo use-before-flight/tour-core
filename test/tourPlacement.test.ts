@@ -43,6 +43,28 @@ describe('where the card goes', () => {
     })
   })
 
+  it('stands beside a ring the middle would cover, as an edge the height of the screen', () => {
+    const edge = { left: 600, top: 0, width: 8, height: 800 }
+    expect(placeTourCard({ ring: edge, card: CARD, screen: SCREEN })).toEqual({
+      left: 600 - TOUR_CARD_GAP - 300,
+      top: 300,
+    })
+    // With no room to its left, to its right.
+    const wide = { width: 400, height: 200 }
+    const nearLeft = { left: 350, top: 0, width: 8, height: 800 }
+    expect(
+      placeTourCard({ ring: nearLeft, card: wide, screen: SCREEN }).left
+    ).toBe(358 + TOUR_CARD_GAP)
+  })
+
+  it('stands in the middle round a tall ring the middle leaves clear', () => {
+    const edge = { left: 900, top: 0, width: 8, height: 800 }
+    expect(placeTourCard({ ring: edge, card: CARD, screen: SCREEN })).toEqual({
+      left: 350,
+      top: 300,
+    })
+  })
+
   it('stands in the middle when the ring lies past the screen', () => {
     const middle = { left: 350, top: 300 }
     const pastFoot = { left: 400, top: 4000, width: 200, height: 40 }
