@@ -5,19 +5,20 @@ import type { TourSeen } from '../tourRecord.js'
 import type { TourElement, TourRect } from '../tourRegistry.js'
 import type { TourCardSpec } from '../tourSpec.js'
 
-// The words a card shows that are not the card's own.
+// The words a card uses that are not the card's own.
 export type TourLabels = {
-  readonly gotIt: string
-  readonly skip: string
-  // What a screen reader calls the progress bar.
-  readonly progress: string
+  // What a screen reader calls the close button, which shows only a mark.
+  readonly close: string
 }
 
 export const TOUR_LABELS: TourLabels = {
-  gotIt: 'Got it',
-  skip: 'Skip',
-  progress: 'Tour progress',
+  close: 'Close',
 }
+
+// The close button's mark: the multiplication sign, which is in the
+// application's own text font, where a cross such as ✕ usually is not and
+// is drawn from a symbol font of another look on each platform.
+export const TOUR_CLOSE_MARK = '×'
 
 // WHAT AN APPLICATION HANDS `Tour`, whichever renderer draws it; each adds
 // the styles its platform takes.
@@ -27,11 +28,11 @@ export interface TourBaseProps {
   welcome?: TourCardSpec
   // The record, as the application keeps it.
   seen: TourSeen
-  // The entries Got it or Skip marks, for the application to add to the
+  // The entry the close button marks, for the application to add to the
   // record and hand back as `seen`.
   onSeen: (entries: TourSeen) => void
   labels?: Partial<TourLabels>
-  // After every look, Got it and Skip: the card showing, or null.
+  // After every look and close: the card showing, or null.
   onShowing?: (showing: TourShowing | null) => void
   // Something of the tour's threw. `Tour` draws nothing more until it is
   // mounted again, and calls nothing more but `onShowing(null)`, if a card
@@ -63,11 +64,7 @@ export type TourPlatform = {
 
 // WHAT THE LAYER DRAWS NOW, worked out at every frame a card shows.
 export type TourDisplay = {
-  // Changes with each card shown, so each is placed afresh.
-  readonly key: string
   readonly card: TourCardSpec
-  // Above 0 and up to 1.
-  readonly progress: number
   // What the card rings and the ring round it, from the layer's top left;
   // null for nothing.
   readonly rect: TourRect | null

@@ -28,7 +28,7 @@ export const useTourHost = (welcome, onFailure) => {
 };
 // WHAT THE LAYER DRAWS, and the ways on from it.
 export const useTourLayer = ({ registry, seen, onSeen, onShowing, keepClear, fail, platform, }) => {
-    const { showing, look, next, skip } = useTourConductor({
+    const { showing, look, close } = useTourConductor({
         registry,
         seen,
         onSeen,
@@ -43,7 +43,7 @@ export const useTourLayer = ({ registry, seen, onSeen, onShowing, keepClear, fai
         fail,
         platform,
     });
-    return { display, next, skip };
+    return { display, close };
 };
 export const tourLabels = (labels) => ({
     ...TOUR_LABELS,

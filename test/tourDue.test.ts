@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import {
-  cardsSeen,
   createTourRegistry,
-  decideTour,
   dueCards,
   isNewcomer,
   readTourSeen,
@@ -180,22 +178,5 @@ describe('the card showing', () => {
     expect(showingItem(reg.items(), 'search')).not.toBeUndefined()
     unregister()
     expect(showingItem(reg.items(), 'search')).toBeUndefined()
-  })
-})
-
-describe('Skip', () => {
-  it('marks every card whose control is drawn, on the screen or off it, and no other', () => {
-    const reg = createTourRegistry()
-    add(reg, card('search'), element(SIZED))
-    add(reg, card('help'), element({ ...SIZED, top: 5000 }))
-    add(reg, card('hidden'), element(NO_SIZE))
-    const due = dueCards(reg.items(), readTourSeen({})).map((d) => d.card)
-    const decision = decideTour(
-      { card: card('search'), passed: 0, count: 2 },
-      due,
-      'skip'
-    )
-    const marks = decision.kind === 'end' ? decision.marks : []
-    expect(Object.keys(cardsSeen(marks))).toEqual(['search', 'help'])
   })
 })

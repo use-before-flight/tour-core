@@ -7,6 +7,6 @@ export { TOUR_CARD_ID_PATTERN, tourCardFaults } from './tourSpec.js';
 export { cardsSeen, isNewcomer, isUnseen, readTourSeen } from './tourRecord.js';
 export { createTourRegistry } from './tourRegistry.js';
 export { dueCards, ringRect, showingItem } from './tourDue.js';
-export { decideTour, isLastCard, tourProgress } from './tourDecide.js';
+export { decideTour } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_RING_GROWTH, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

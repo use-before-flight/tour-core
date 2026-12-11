@@ -61,6 +61,7 @@ type PressState = { pressed: boolean }
 interface PressableProps {
   testID?: string
   role?: string
+  'aria-label'?: string
   onPress?: () => void
   onHoverIn?: () => void
   onHoverOut?: () => void
@@ -71,6 +72,7 @@ interface PressableProps {
 const Pressable = ({
   testID,
   role,
+  'aria-label': label,
   onPress,
   onHoverIn,
   onHoverOut,
@@ -83,6 +85,7 @@ const Pressable = ({
     'button',
     {
       role,
+      'aria-label': label,
       'data-testid': testID,
       'data-style': JSON.stringify(
         flatten(typeof style === 'function' ? style(state) : style)
@@ -146,17 +149,12 @@ const STYLES: TourStyles = {
   card: { width: 320 },
   title: { fontSize: 18 },
   body: { fontSize: 14 },
-  progress: { height: 2 },
-  progressBar: { backgroundColor: 'grey' },
-  buttons: { flexDirection: 'row' },
-  gotIt: { backgroundColor: 'blue' },
-  gotItHovered: { backgroundColor: 'navy' },
-  gotItPressed: { backgroundColor: 'black' },
-  gotItLabel: { color: 'white' },
-  gotItLabelHovered: { color: 'yellow' },
-  gotItLabelPressed: { color: 'silver' },
-  skip: { backgroundColor: 'white' },
-  skipLabel: { color: 'blue' },
+  close: { backgroundColor: 'blue' },
+  closeHovered: { backgroundColor: 'navy' },
+  closePressed: { backgroundColor: 'black' },
+  closeMark: { color: 'white' },
+  closeMarkHovered: { color: 'yellow' },
+  closeMarkPressed: { color: 'silver' },
 }
 
 interface ControlProps {
@@ -302,7 +300,7 @@ describe('the tour, drawn with React Native', () => {
     expect(passing('tour-ring', 'none')).toBe(true)
   })
 
-  it('marks the card at Got it and shows the next at once, and marks every due card at Skip', () => {
+  it('marks only the card showing at its close button, and shows the next at once', () => {
     render(
       <Host>
         <Control spec={A} />
@@ -310,11 +308,10 @@ describe('the tour, drawn with React Native', () => {
         <Control spec={card('c')} rect={at(100, 5000)} />
       </Host>
     )
-    fireEvent.click(screen.getByTestId('tour-got-it'))
+    fireEvent.click(screen.getByTestId('tour-close'))
     expect(title()).toBe('The b')
-    fireEvent.click(screen.getByTestId('tour-skip'))
-    expect(title()).toBeNull()
-    expect(written).toEqual([{ a: 1 }, { b: 1, c: 1 }])
+    fireEvent.click(screen.getByTestId('tour-close'))
+    expect(written).toEqual([{ a: 1 }, { b: 1 }])
   })
 
   it('announces each card as it arrives, once', () => {
@@ -326,7 +323,7 @@ describe('the tour, drawn with React Native', () => {
     )
     frames.next()
     frames.next()
-    fireEvent.click(screen.getByTestId('tour-got-it'))
+    fireEvent.click(screen.getByTestId('tour-close'))
     frames.next()
     expect(announced.mock.calls).toEqual([
       ['The a. About the a.'],
@@ -337,26 +334,32 @@ describe('the tour, drawn with React Native', () => {
     ).toBe('polite')
   })
 
-  it('dresses each button and its words at rest, under a mouse and pressed', () => {
+  it('dresses the close button and its mark at rest, under a mouse and pressed', () => {
     render(
       <Host>
         <Control spec={A} />
       </Host>
     )
-    const button = screen.getByTestId('tour-got-it')
-    const words = () =>
+    const button = screen.getByTestId('tour-close')
+    const mark = () =>
       JSON.parse(button.firstElementChild?.getAttribute('data-style') ?? '{}')
-    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'blue' })
-    expect(words()).toEqual({ color: 'white' })
+    expect(styleOf('tour-close')).toEqual({ backgroundColor: 'blue' })
+    expect(mark()).toEqual({ color: 'white' })
     fireEvent.mouseEnter(button)
-    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'navy' })
-    expect(words()).toEqual({ color: 'yellow' })
+    expect(styleOf('tour-close')).toEqual({ backgroundColor: 'navy' })
+    expect(mark()).toEqual({ color: 'yellow' })
     fireEvent.pointerDown(button)
-    expect(styleOf('tour-got-it')).toEqual({ backgroundColor: 'black' })
-    expect(words()).toEqual({ color: 'silver' })
-    expect(styleOf('tour-skip')).toEqual({ backgroundColor: 'white' })
-    expect(button.textContent).toBe('Got it')
-    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+    expect(styleOf('tour-close')).toEqual({ backgroundColor: 'black' })
+    expect(mark()).toEqual({ color: 'silver' })
+    expect(button.textContent).toBe('×')
+    expect(button.getAttribute('aria-label')).toBe('Close')
+    // On the title's line, at its end.
+    expect(button.previousElementSibling).toBe(
+      screen.getByTestId('tour-card-title')
+    )
+    expect(
+      JSON.parse(button.parentElement?.getAttribute('data-style') ?? '{}')
+    ).toEqual({ flexDirection: 'row', alignItems: 'baseline' })
   })
 
   it('on iOS, scrolls the scroll view that holds a card’s control', () => {

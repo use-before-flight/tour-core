@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { tourProgress } from '../tourDecide.js';
 import { showingItem } from '../tourDue.js';
 import { placeTourCard, TOUR_RING_GROWTH } from '../tourPlacement.js';
 const from = (rect, origin) => ({
@@ -49,9 +48,7 @@ const sameRect = (a, b) => a === b ||
         a.width === b.width &&
         a.height === b.height);
 const sameDisplay = (a, b) => a !== null &&
-    a.key === b.key &&
     a.card === b.card &&
-    a.progress === b.progress &&
     a.onScreen === b.onScreen &&
     a.layer.width === b.layer.width &&
     a.layer.height === b.layer.height &&
@@ -80,8 +77,7 @@ export const useTourFrame = (options) => {
             setDisplay(null);
             return;
         }
-        const { card, passed } = showing;
-        const key = `${card.id}:${passed}`;
+        const { card } = showing;
         let frame = null;
         let first = true;
         let asked = false;
@@ -119,9 +115,7 @@ export const useTourFrame = (options) => {
                 ? null
                 : keepClear(found.rect);
             const next = {
-                key,
                 card: found.item.card,
-                progress: tourProgress(showing),
                 rect,
                 ring,
                 layer: { width: layer.width, height: layer.height },
@@ -167,9 +161,11 @@ export const useTourPlacement = (display, measureCard) => {
             screen: display.layer,
             keepClear: display.keepClear,
         });
-        setPlacement((was) => was?.key === display.key && was.left === left && was.top === top
+        setPlacement((was) => was?.id === display.card.id && was.left === left && was.top === top
             ? was
-            : { key: display.key, left, top });
+            : { id: display.card.id, left, top });
     }, [display, measureCard]);
-    return display !== null && placement?.key === display.key ? placement : null;
+    return display !== null && placement?.id === display.card.id
+        ? placement
+        : null;
 };

@@ -58,7 +58,7 @@ const conducted = (registry: TourRegistry, seen: TourSeen = {}) => {
   )
   const showing = () => {
     const now = hook.result.current.showing
-    return now === null ? null : `${now.card.id} ${now.passed + 1}/${now.count}`
+    return now === null ? null : now.card.id
   }
   return { ...hook, written, told, fail, showing }
 }
@@ -69,7 +69,7 @@ describe('the conductor', () => {
     control(registry, card('a'))
     control(registry, card('b'))
     const { showing, told } = conducted(registry)
-    expect(showing()).toBe('a 1/2')
+    expect(showing()).toBe('a')
     expect(told).toEqual(['a'])
   })
 
@@ -83,7 +83,7 @@ describe('the conductor', () => {
     expect(showing()).toBeNull()
     expect(frames.waiting()).toBe(1)
     frames.next()
-    expect(showing()).toBe('a 1/3')
+    expect(showing()).toBe('a')
     expect(told).toEqual([null, 'a'])
   })
 
@@ -95,29 +95,29 @@ describe('the conductor', () => {
     unregister()
     control(registry, card('a'))
     frames.next()
-    expect(showing()).toBe('a 1/2')
+    expect(showing()).toBe('a')
     expect(told).toEqual(['a', 'a'])
   })
 
-  it('decides at once at Got it and at Skip, and writes what they mark', () => {
+  it('decides at once at a close, and writes the card it marks', () => {
     const registry = createTourRegistry()
     for (const id of ['a', 'b', 'c']) control(registry, card(id))
     const { result, showing, written, told } = conducted(registry)
-    act(() => result.current.next())
-    expect(showing()).toBe('b 2/3')
-    act(() => result.current.skip())
-    expect(showing()).toBeNull()
-    expect(written).toEqual([{ a: 1 }, { b: 1, c: 1 }])
-    expect(told).toEqual(['a', 'b', null])
+    act(() => result.current.close())
+    expect(showing()).toBe('b')
+    act(() => result.current.close())
+    expect(showing()).toBe('c')
+    expect(written).toEqual([{ a: 1 }, { b: 1 }])
+    expect(told).toEqual(['a', 'b', 'c'])
   })
 
-  it('withdraws a card the record marks seen, and shows the next with the progress kept', () => {
+  it('withdraws a card the record marks seen, and shows the next', () => {
     const registry = createTourRegistry()
     for (const id of ['a', 'b', 'c']) control(registry, card(id))
     const { result, rerender, showing, written } = conducted(registry)
-    act(() => result.current.next())
+    act(() => result.current.close())
     rerender({ seen: readTourSeen({ a: 1, b: 1 }) })
-    expect(showing()).toBe('c 2/2')
+    expect(showing()).toBe('c')
     expect(written).toEqual([{ a: 1 }])
   })
 
@@ -126,13 +126,15 @@ describe('the conductor', () => {
     control(registry, card('a'))
     control(registry, card('b'))
     const { result, showing } = conducted(registry)
-    act(() => result.current.skip())
+    act(() => result.current.close())
+    act(() => result.current.close())
+    expect(showing()).toBeNull()
     control(registry, card('c'))
     frames.next()
-    expect(showing()).toBe('c 1/1')
+    expect(showing()).toBe('c')
   })
 
-  it('tells the application what shows after every look, Got it and Skip', () => {
+  it('tells the application what shows after every look and close', () => {
     const registry = createTourRegistry()
     control(registry, card('a'))
     const { result, rerender, told } = conducted(registry)
@@ -140,7 +142,7 @@ describe('the conductor', () => {
     frames.next()
     rerender({ seen: readTourSeen({ z: 1 }) })
     act(() => result.current.look())
-    act(() => result.current.next())
+    act(() => result.current.close())
     expect(told).toEqual(['a', 'a', 'a', 'a', 'b'])
   })
 

@@ -2,7 +2,7 @@ import { TOUR_CARD_ID_PATTERN } from './tourSpec.js'
 import type { TourCardSpec } from './tourSpec.js'
 
 // THE USER'S RECORD: for each card they have seen, the revision they
-// saw. One mark, whether they read the card or skipped past it, because
+// saw. One mark, whether they read the card or closed it unread, because
 // nothing tells the two apart. There is no entry for a tour: a tour is
 // only the cards shown one after another.
 //
@@ -45,8 +45,7 @@ export const isUnseen = (
   return revision === undefined || revision < card.revision
 }
 
-// The entries that mark cards seen, at their revisions: one card for
-// Got it, every due card for Skip.
+// The entries that mark cards seen, each at its revision.
 export const cardsSeen = (
   cards: readonly TourCardSpec[]
 ): Record<string, number> => {

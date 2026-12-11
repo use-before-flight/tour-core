@@ -20,8 +20,7 @@ export type TourLayerOptions = Omit<TourBaseProps, 'welcome' | 'onFailure' | 'ch
 };
 export declare const useTourLayer: ({ registry, seen, onSeen, onShowing, keepClear, fail, platform, }: TourLayerOptions) => {
     display: import("./tourProps.js").TourDisplay | null;
-    next: () => void;
-    skip: () => void;
+    close: () => void;
 };
 export declare const tourLabels: (labels: TourBaseProps["labels"]) => TourLabels;
 interface BoundaryProps {

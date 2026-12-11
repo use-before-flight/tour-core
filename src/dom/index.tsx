@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
+import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
 import {
   TourBoundary,
@@ -19,19 +20,9 @@ export * from '../index.js'
 export type { TourBaseProps, TourLabels } from '../tour/tourProps.js'
 
 // THE PARTS IT DRAWS, each dressed by the class name of the same name in
-// `styles`, so a CSS module or a global stylesheet serves alike. A
-// button's hover, press and focus are its class's pseudo-classes.
-export type TourSlot =
-  | 'layer'
-  | 'ring'
-  | 'card'
-  | 'title'
-  | 'body'
-  | 'progress'
-  | 'progressBar'
-  | 'buttons'
-  | 'gotIt'
-  | 'skip'
+// `styles`, so a CSS module or a global stylesheet serves alike. The
+// close button's hover, press and focus are its class's pseudo-classes.
+export type TourSlot = 'layer' | 'ring' | 'card' | 'title' | 'body' | 'close'
 
 export type TourStyles = { readonly [Slot in TourSlot]?: string }
 
@@ -62,6 +53,12 @@ const box = (rect: TourRect): CSSProperties => ({
   height: rect.height,
 })
 
+// The title, with the close button at its end on the line of its first
+// words, however tall the application makes the button to be easy to
+// press.
+const HEADING: CSSProperties = { display: 'flex', alignItems: 'baseline' }
+const TITLE: CSSProperties = { flex: '1 1 auto', minWidth: 0 }
+
 interface LayerProps extends Omit<
   TourProps,
   'welcome' | 'onFailure' | 'container' | 'children'
@@ -87,7 +84,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
     }),
     []
   )
-  const { display, next, skip } = useTourLayer({
+  const { display, close } = useTourLayer({
     ...rest,
     registry,
     fail,
@@ -103,7 +100,6 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const titleId = useId()
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
-  const percent = drawn === null ? 0 : Math.round(drawn.progress * 100)
 
   return (
     <div
@@ -138,46 +134,26 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
               visibility: placement === null ? 'hidden' : undefined,
             }}
           >
-            <div
-              role="progressbar"
-              aria-label={words.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              className={styles.progress}
-            >
-              <div
-                className={styles.progressBar}
-                style={{ width: `${percent}%` }}
-              />
+            <div style={HEADING}>
+              <h2
+                id={titleId}
+                data-testid="tour-card-title"
+                className={styles.title}
+                style={TITLE}
+              >
+                {drawn.card.title}
+              </h2>
+              <button
+                type="button"
+                data-testid="tour-close"
+                aria-label={words.close}
+                className={styles.close}
+                onClick={close}
+              >
+                {TOUR_CLOSE_MARK}
+              </button>
             </div>
-            <h2
-              id={titleId}
-              data-testid="tour-card-title"
-              className={styles.title}
-            >
-              {drawn.card.title}
-            </h2>
             <p className={styles.body}>{drawn.card.body}</p>
-            {/* Skip first, so the eye ends on Got it. */}
-            <div className={styles.buttons}>
-              <button
-                type="button"
-                data-testid="tour-skip"
-                className={styles.skip}
-                onClick={skip}
-              >
-                {words.skip}
-              </button>
-              <button
-                type="button"
-                data-testid="tour-got-it"
-                className={styles.gotIt}
-                onClick={next}
-              >
-                {words.gotIt}
-              </button>
-            </div>
           </div>
         )}
       </div>

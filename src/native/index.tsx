@@ -15,6 +15,7 @@ import type {
 } from 'react-native'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
+import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourBox, TourPlatform } from '../tour/tourProps.js'
 import {
   TourBoundary,
@@ -36,33 +37,15 @@ export * from '../index.js'
 export type { TourBaseProps, TourLabels } from '../tour/tourProps.js'
 
 // THE PARTS IT DRAWS, each dressed by the style of the same name in
-// `styles`. A view's style does not reach the words inside it, so each
-// button's words have slots of their own; and each button and its words
+// `styles`. A view's style does not reach the words inside it, so the
+// close button's mark has slots of its own; and the button and its mark
 // take a style for while a mouse is over it and while it is pressed, laid
 // over the one at rest, pressed last.
 export type TourViewSlot =
-  | 'layer'
-  | 'ring'
-  | 'card'
-  | 'progress'
-  | 'progressBar'
-  | 'buttons'
-  | 'gotIt'
-  | 'gotItHovered'
-  | 'gotItPressed'
-  | 'skip'
-  | 'skipHovered'
-  | 'skipPressed'
+  'layer' | 'ring' | 'card' | 'close' | 'closeHovered' | 'closePressed'
 
 export type TourTextSlot =
-  | 'title'
-  | 'body'
-  | 'gotItLabel'
-  | 'gotItLabelHovered'
-  | 'gotItLabelPressed'
-  | 'skipLabel'
-  | 'skipLabelHovered'
-  | 'skipLabelPressed'
+  'title' | 'body' | 'closeMark' | 'closeMarkHovered' | 'closeMarkPressed'
 
 export type TourStyles = {
   readonly [Slot in TourViewSlot]?: StyleProp<ViewStyle>
@@ -81,6 +64,11 @@ const FIXED = StyleSheet.create({
   // Over the whole of `Tour`, taking no press itself.
   layer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
   ring: { pointerEvents: 'none' },
+  // The title, with the close button at its end on the line of its first
+  // words, however tall the application makes the button to be easy to
+  // press.
+  heading: { flexDirection: 'row', alignItems: 'baseline' },
+  title: { flexGrow: 1, flexShrink: 1 },
 })
 
 const box = (rect: TourRect): ViewStyle => ({
@@ -108,46 +96,37 @@ const announce = (card: TourCardSpec): void => {
   AccessibilityInfo.announceForAccessibility(`${card.title}. ${card.body}`)
 }
 
-type ButtonLook = {
-  readonly rest: StyleProp<ViewStyle>
-  readonly hovered: StyleProp<ViewStyle>
-  readonly pressed: StyleProp<ViewStyle>
-  readonly label: StyleProp<TextStyle>
-  readonly labelHovered: StyleProp<TextStyle>
-  readonly labelPressed: StyleProp<TextStyle>
-}
-
-interface ButtonProps {
-  label: string
-  look: ButtonLook
+interface CloseProps {
+  name: string
+  styles: TourStyles
   onPress: () => void
-  testID: string
 }
 
-const TourButton = ({ label, look, onPress, testID }: ButtonProps) => {
+const CloseButton = ({ name, styles, onPress }: CloseProps) => {
   const [hovered, setHovered] = useState(false)
   return (
     <Pressable
       role="button"
-      testID={testID}
+      aria-label={name}
+      testID="tour-close"
       onPress={onPress}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
       style={({ pressed }) => [
-        look.rest,
-        hovered && look.hovered,
-        pressed && look.pressed,
+        styles.close,
+        hovered && styles.closeHovered,
+        pressed && styles.closePressed,
       ]}
     >
       {({ pressed }) => (
         <Text
           style={[
-            look.label,
-            hovered && look.labelHovered,
-            pressed && look.labelPressed,
+            styles.closeMark,
+            hovered && styles.closeMarkHovered,
+            pressed && styles.closeMarkPressed,
           ]}
         >
-          {label}
+          {TOUR_CLOSE_MARK}
         </Text>
       )}
     </Pressable>
@@ -178,7 +157,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
     }),
     []
   )
-  const { display, next, skip } = useTourLayer({
+  const { display, close } = useTourLayer({
     ...rest,
     registry,
     fail,
@@ -194,7 +173,6 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const titleId = useId()
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
-  const percent = drawn === null ? 0 : Math.round(drawn.progress * 100)
 
   return (
     <View
@@ -227,54 +205,18 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
               },
             ]}
           >
-            <View
-              role="progressbar"
-              aria-label={words.progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-              style={styles.progress}
-            >
-              <View style={[styles.progressBar, { width: `${percent}%` }]} />
+            <View style={FIXED.heading}>
+              <Text
+                nativeID={titleId}
+                role="heading"
+                testID="tour-card-title"
+                style={[styles.title, FIXED.title]}
+              >
+                {drawn.card.title}
+              </Text>
+              <CloseButton name={words.close} styles={styles} onPress={close} />
             </View>
-            <Text
-              nativeID={titleId}
-              role="heading"
-              testID="tour-card-title"
-              style={styles.title}
-            >
-              {drawn.card.title}
-            </Text>
             <Text style={styles.body}>{drawn.card.body}</Text>
-            {/* Skip first, so the eye ends on Got it. */}
-            <View style={styles.buttons}>
-              <TourButton
-                label={words.skip}
-                testID="tour-skip"
-                onPress={skip}
-                look={{
-                  rest: styles.skip,
-                  hovered: styles.skipHovered,
-                  pressed: styles.skipPressed,
-                  label: styles.skipLabel,
-                  labelHovered: styles.skipLabelHovered,
-                  labelPressed: styles.skipLabelPressed,
-                }}
-              />
-              <TourButton
-                label={words.gotIt}
-                testID="tour-got-it"
-                onPress={next}
-                look={{
-                  rest: styles.gotIt,
-                  hovered: styles.gotItHovered,
-                  pressed: styles.gotItPressed,
-                  label: styles.gotItLabel,
-                  labelHovered: styles.gotItLabelHovered,
-                  labelPressed: styles.gotItLabelPressed,
-                }}
-              />
-            </View>
           </View>
         )}
       </View>

@@ -3,6 +3,7 @@ import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
+import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
 import { TOUR_SCREEN_EDGE } from '../tourPlacement.js';
@@ -18,6 +19,11 @@ const FIXED = StyleSheet.create({
     // Over the whole of `Tour`, taking no press itself.
     layer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
     ring: { pointerEvents: 'none' },
+    // The title, with the close button at its end on the line of its first
+    // words, however tall the application makes the button to be easy to
+    // press.
+    heading: { flexDirection: 'row', alignItems: 'baseline' },
+    title: { flexGrow: 1, flexShrink: 1 },
 });
 const box = (rect) => ({
     position: 'absolute',
@@ -41,17 +47,17 @@ const clipsOf = (element) => Platform.OS === 'web' ? clipsInBrowser(element) : s
 const announce = (card) => {
     AccessibilityInfo.announceForAccessibility(`${card.title}. ${card.body}`);
 };
-const TourButton = ({ label, look, onPress, testID }) => {
+const CloseButton = ({ name, styles, onPress }) => {
     const [hovered, setHovered] = useState(false);
-    return (_jsx(Pressable, { role: "button", testID: testID, onPress: onPress, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false), style: ({ pressed }) => [
-            look.rest,
-            hovered && look.hovered,
-            pressed && look.pressed,
+    return (_jsx(Pressable, { role: "button", "aria-label": name, testID: "tour-close", onPress: onPress, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false), style: ({ pressed }) => [
+            styles.close,
+            hovered && styles.closeHovered,
+            pressed && styles.closePressed,
         ], children: ({ pressed }) => (_jsx(Text, { style: [
-                look.label,
-                hovered && look.labelHovered,
-                pressed && look.labelPressed,
-            ], children: label })) }));
+                styles.closeMark,
+                hovered && styles.closeMarkHovered,
+                pressed && styles.closeMarkPressed,
+            ], children: TOUR_CLOSE_MARK })) }));
 };
 // THE CARD AND ITS RING, over the page and under anything drawn in a
 // window of its own, such as a Modal. The card takes presses; every other
@@ -66,7 +72,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
         reveal,
         announce,
     }), []);
-    const { display, next, skip } = useTourLayer({
+    const { display, close } = useTourLayer({
         ...rest,
         registry,
         fail,
@@ -82,7 +88,6 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const titleId = useId();
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
-    const percent = drawn === null ? 0 : Math.round(drawn.progress * 100);
     return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
                         styles.card,
                         {
@@ -92,21 +97,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
                             maxWidth: drawn.layer.width - 2 * TOUR_SCREEN_EDGE,
                             opacity: placement === null ? 0 : 1,
                         },
-                    ], children: [_jsx(View, { role: "progressbar", "aria-label": words.progress, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": percent, style: styles.progress, children: _jsx(View, { style: [styles.progressBar, { width: `${percent}%` }] }) }), _jsx(Text, { nativeID: titleId, role: "heading", testID: "tour-card-title", style: styles.title, children: drawn.card.title }), _jsx(Text, { style: styles.body, children: drawn.card.body }), _jsxs(View, { style: styles.buttons, children: [_jsx(TourButton, { label: words.skip, testID: "tour-skip", onPress: skip, look: {
-                                        rest: styles.skip,
-                                        hovered: styles.skipHovered,
-                                        pressed: styles.skipPressed,
-                                        label: styles.skipLabel,
-                                        labelHovered: styles.skipLabelHovered,
-                                        labelPressed: styles.skipLabelPressed,
-                                    } }), _jsx(TourButton, { label: words.gotIt, testID: "tour-got-it", onPress: next, look: {
-                                        rest: styles.gotIt,
-                                        hovered: styles.gotItHovered,
-                                        pressed: styles.gotItPressed,
-                                        label: styles.gotItLabel,
-                                        labelHovered: styles.gotItLabelHovered,
-                                        labelPressed: styles.gotItLabelPressed,
-                                    } })] })] })) })] }));
+                    ], children: [_jsxs(View, { style: FIXED.heading, children: [_jsx(Text, { nativeID: titleId, role: "heading", testID: "tour-card-title", style: [styles.title, FIXED.title], children: drawn.card.title }), _jsx(CloseButton, { name: words.close, styles: styles, onPress: close })] }), _jsx(Text, { style: styles.body, children: drawn.card.body })] })) })] }));
 };
 // THE TOUR, FOR REACT NATIVE AND REACT-NATIVE-WEB: rendered once round the
 // page, it gives the page its registry, registers the welcome on its own

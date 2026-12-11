@@ -48,11 +48,7 @@ const STYLES: TourStyles = {
   card: 'card',
   title: 'title',
   body: 'body',
-  progress: 'progress',
-  progressBar: 'progress-bar',
-  buttons: 'buttons',
-  gotIt: 'got-it',
-  skip: 'skip',
+  close: 'close',
 }
 
 interface ControlProps {
@@ -90,7 +86,7 @@ interface HostProps {
   welcome?: TourCardSpec
   seen?: TourSeen
   keepClear?: (ring: TourRect) => TourRect | null
-  labels?: { gotIt?: string; skip?: string }
+  labels?: { close?: string }
   container?: Element | null
 }
 
@@ -130,9 +126,6 @@ const Host = ({
 
 const title = () => screen.queryByTestId('tour-card-title')?.textContent ?? null
 
-const progress = () =>
-  screen.queryByRole('progressbar')?.getAttribute('aria-valuenow') ?? null
-
 const style = (testId: string) => screen.getByTestId(testId).style
 
 describe('the tour, drawn with React DOM', () => {
@@ -145,7 +138,6 @@ describe('the tour, drawn with React DOM', () => {
     )
     expect(title()).toBe('The a')
     expect(screen.getByRole('dialog').textContent).toContain('About the a.')
-    expect(progress()).toBe('50')
     // The control grown by the ring's growth on every side.
     expect(style('tour-ring')).toMatchObject({
       left: '96px',
@@ -171,35 +163,34 @@ describe('the tour, drawn with React DOM', () => {
     expect(style('tour-card')).toMatchObject({ left: '500px', top: '400px' })
   })
 
-  it('marks the card at Got it and shows the next at once', () => {
+  it('marks the card at its close button and shows the next at once', () => {
     render(
       <Host welcome={WELCOME}>
         <Control spec={A} />
       </Host>
     )
-    fireEvent.click(screen.getByTestId('tour-got-it'))
+    fireEvent.click(screen.getByTestId('tour-close'))
     expect(written).toEqual([{ welcome: 1 }])
     expect(title()).toBe('The a')
-    fireEvent.click(screen.getByTestId('tour-got-it'))
+    fireEvent.click(screen.getByTestId('tour-close'))
     expect(written).toEqual([{ welcome: 1 }, { a: 1 }])
     expect(title()).toBeNull()
     expect(told.at(-1)).toBeNull()
   })
 
-  it('marks every due card at Skip, on the screen or off it, and shows nothing more', () => {
+  it('marks only the card showing at its close, and not the next, though it is due', () => {
     render(
       <Host>
         <Control spec={A} />
         <Control spec={B} rect={at(100, 5000)} />
       </Host>
     )
-    fireEvent.click(screen.getByTestId('tour-skip'))
-    expect(written).toEqual([{ a: 1, b: 1 }])
-    frames.next()
-    expect(title()).toBeNull()
+    fireEvent.click(screen.getByTestId('tour-close'))
+    expect(written).toEqual([{ a: 1 }])
+    expect(told.at(-1)).toBe('b')
   })
 
-  it('withdraws a card whose control goes, unmarked, and shows the next with the progress kept', () => {
+  it('withdraws a card whose control goes, unmarked, and shows the next', () => {
     const page = (drawn: readonly TourCardSpec[]) => (
       <Host>
         {drawn.map((spec) => (
@@ -208,12 +199,11 @@ describe('the tour, drawn with React DOM', () => {
       </Host>
     )
     const { rerender } = render(page([A, B, C]))
-    fireEvent.click(screen.getByTestId('tour-got-it'))
-    expect(progress()).toBe('67')
+    fireEvent.click(screen.getByTestId('tour-close'))
+    expect(title()).toBe('The b')
     rerender(page([A, C]))
     frames.next()
     expect(title()).toBe('The c')
-    expect(progress()).toBe('100')
     expect(written).toEqual([{ a: 1 }])
   })
 
@@ -355,7 +345,7 @@ describe('the tour, drawn with React DOM', () => {
         </Host>
       )
       expect(scrolled).not.toHaveBeenCalled()
-      fireEvent.click(screen.getByTestId('tour-got-it'))
+      fireEvent.click(screen.getByTestId('tour-close'))
       frames.next()
       frames.next()
       expect(scrolled).toHaveBeenCalledTimes(1)
@@ -367,7 +357,7 @@ describe('the tour, drawn with React DOM', () => {
         inline: 'nearest',
         behavior: 'smooth',
       })
-      fireEvent.click(screen.getByTestId('tour-got-it'))
+      fireEvent.click(screen.getByTestId('tour-close'))
       expect(scrolled).toHaveBeenCalledTimes(2)
       expect(scrolled.mock.contexts[1]).toBe(
         document.querySelector('[data-control="b"]')
@@ -478,8 +468,7 @@ describe('the tour, drawn with React DOM', () => {
       ring: 'tour-ring',
       card: 'tour-card',
       title: 'tour-card-title',
-      gotIt: 'tour-got-it',
-      skip: 'tour-skip',
+      close: 'tour-close',
     }
     for (const [slot, testId] of Object.entries(parts)) {
       expect(screen.getByTestId(testId).className).toBe(
@@ -487,30 +476,30 @@ describe('the tour, drawn with React DOM', () => {
       )
     }
     const dialog = screen.getByRole('dialog')
-    for (const slot of [
-      'body',
-      'progress',
-      'progressBar',
-      'buttons',
-    ] as const) {
-      expect(dialog.querySelector(`.${STYLES[slot]}`)).not.toBeNull()
-    }
-    expect(screen.getByTestId('tour-got-it').textContent).toBe('Got it')
-    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+    expect(dialog.querySelector(`.${STYLES.body}`)).not.toBeNull()
+    const close = screen.getByTestId('tour-close')
+    expect(close.textContent).toBe('×')
+    expect(close.getAttribute('aria-label')).toBe('Close')
+    expect(screen.getByRole('button', { name: 'Close' })).toBe(close)
+    // On the title's line, at its end.
+    expect(close.previousElementSibling).toBe(
+      screen.getByTestId('tour-card-title')
+    )
     expect(dialog.getAttribute('aria-labelledby')).toBe(
       screen.getByTestId('tour-card-title').id
     )
     expect(dialog.parentElement?.getAttribute('aria-live')).toBe('polite')
   })
 
-  it('takes its button words from the application', () => {
+  it("takes the close button's name from the application", () => {
     render(
-      <Host labels={{ gotIt: 'Verstanden' }}>
+      <Host labels={{ close: 'Schließen' }}>
         <Control spec={A} />
       </Host>
     )
-    expect(screen.getByTestId('tour-got-it').textContent).toBe('Verstanden')
-    expect(screen.getByTestId('tour-skip').textContent).toBe('Skip')
+    const close = screen.getByTestId('tour-close')
+    expect(close.getAttribute('aria-label')).toBe('Schließen')
+    expect(close.textContent).toBe('×')
   })
 
   it('shows nothing to a learner who has seen every card', () => {

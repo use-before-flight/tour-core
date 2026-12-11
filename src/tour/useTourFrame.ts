@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { tourProgress } from '../tourDecide.js'
 import type { TourShowing } from '../tourDecide.js'
 import { showingItem } from '../tourDue.js'
 import { placeTourCard, TOUR_RING_GROWTH } from '../tourPlacement.js'
@@ -85,9 +84,7 @@ const sameRect = (a: TourRect | null, b: TourRect | null): boolean =>
 
 const sameDisplay = (a: TourDisplay | null, b: TourDisplay): boolean =>
   a !== null &&
-  a.key === b.key &&
   a.card === b.card &&
-  a.progress === b.progress &&
   a.onScreen === b.onScreen &&
   a.layer.width === b.layer.width &&
   a.layer.height === b.layer.height &&
@@ -118,8 +115,7 @@ export const useTourFrame = (options: TourFrameOptions): TourDisplay | null => {
       setDisplay(null)
       return
     }
-    const { card, passed } = showing
-    const key = `${card.id}:${passed}`
+    const { card } = showing
     let frame: number | null = null
     let first = true
     let asked = false
@@ -158,9 +154,7 @@ export const useTourFrame = (options: TourFrameOptions): TourDisplay | null => {
           ? null
           : keepClear(found.rect)
       const next: TourDisplay = {
-        key,
         card: found.item.card,
-        progress: tourProgress(showing),
         rect,
         ring,
         layer: { width: layer.width, height: layer.height },
@@ -197,7 +191,7 @@ export const useTourPlacement = (
   measureCard: () => TourSize | null
 ): TourPlacement | null => {
   const [placement, setPlacement] = useState<
-    (TourPlacement & { readonly key: string }) | null
+    (TourPlacement & { readonly id: string }) | null
   >(null)
   useLayoutEffect(() => {
     if (display === null || !display.onScreen) return
@@ -210,10 +204,12 @@ export const useTourPlacement = (
       keepClear: display.keepClear,
     })
     setPlacement((was) =>
-      was?.key === display.key && was.left === left && was.top === top
+      was?.id === display.card.id && was.left === left && was.top === top
         ? was
-        : { key: display.key, left, top }
+        : { id: display.card.id, left, top }
     )
   }, [display, measureCard])
-  return display !== null && placement?.key === display.key ? placement : null
+  return display !== null && placement?.id === display.card.id
+    ? placement
+    : null
 }

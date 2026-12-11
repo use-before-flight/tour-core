@@ -17,7 +17,7 @@ export type {
 } from './tourRegistry.js'
 export { dueCards, ringRect, showingItem } from './tourDue.js'
 export type { DueCard, TourDrawnItem } from './tourDue.js'
-export { decideTour, isLastCard, tourProgress } from './tourDecide.js'
+export { decideTour } from './tourDecide.js'
 export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js'
 export {
   placeTourCard,

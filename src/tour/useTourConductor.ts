@@ -24,11 +24,11 @@ export type TourConductorOptions = {
 // as it mounts, on the frame after the registry changes, so a page's
 // registrations count once and a ref React takes away and hands back in
 // one commit is still there, and whenever the record changes, so a card
-// marked seen elsewhere is withdrawn. Got it and Skip decide at once.
+// marked seen elsewhere is withdrawn. The close button decides at once.
 //
-// What Got it and Skip mark counts at once, before the application hands
-// the record back, so a look in between does not show a card again; it is
-// forgotten once the record holds it.
+// What the close button marks counts at once, before the application
+// hands the record back, so a look in between does not show the card
+// again; it is forgotten once the record holds it.
 //
 // Whatever throws, the application's own callbacks included, is handed
 // to `fail`: a look runs on a frame, outside React, where no error
@@ -71,8 +71,7 @@ export const useTourConductor = (options: TourConductorOptions) => {
   )
 
   const look = useCallback(() => decide('look'), [decide])
-  const next = useCallback(() => decide('next'), [decide])
-  const skip = useCallback(() => decide('skip'), [decide])
+  const close = useCallback(() => decide('close'), [decide])
 
   useEffect(() => {
     for (const [id, revision] of Object.entries(marked.current)) {
@@ -104,5 +103,5 @@ export const useTourConductor = (options: TourConductorOptions) => {
     []
   )
 
-  return { showing, look, next, skip }
+  return { showing, look, close }
 }

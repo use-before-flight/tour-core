@@ -11,6 +11,5 @@ export type TourConductorOptions = {
 export declare const useTourConductor: (options: TourConductorOptions) => {
     showing: TourShowing | null;
     look: () => void;
-    next: () => void;
-    skip: () => void;
+    close: () => void;
 };

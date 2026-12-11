@@ -5,11 +5,10 @@ import type { TourSeen } from '../tourRecord.js';
 import type { TourElement, TourRect } from '../tourRegistry.js';
 import type { TourCardSpec } from '../tourSpec.js';
 export type TourLabels = {
-    readonly gotIt: string;
-    readonly skip: string;
-    readonly progress: string;
+    readonly close: string;
 };
 export declare const TOUR_LABELS: TourLabels;
+export declare const TOUR_CLOSE_MARK = "\u00D7";
 export interface TourBaseProps {
     welcome?: TourCardSpec;
     seen: TourSeen;
@@ -28,9 +27,7 @@ export type TourPlatform = {
     readonly announce: (card: TourCardSpec) => void;
 };
 export type TourDisplay = {
-    readonly key: string;
     readonly card: TourCardSpec;
-    readonly progress: number;
     readonly rect: TourRect | null;
     readonly ring: TourRect | null;
     readonly layer: TourSize;
