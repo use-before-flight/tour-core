@@ -18,13 +18,13 @@ export const ringRect = (item) => {
 };
 const isWanted = (card, seen) => isUnseen(card, seen) && (card.when === undefined || card.when(seen));
 // Drawn: a card that rings nothing, for as long as it is registered; any
-// other, while what it rings has some size. A control hidden, or not
-// displayed, has none, so its card waits until it is shown.
+// other, while what it rings has some size. A control not displayed has
+// none, and a measure that answers no number counts as none.
 const drawn = (item) => {
     if (item.ring === 'nothing')
         return { item, rect: null };
     const rect = ringRect(item);
-    if (rect === null || (rect.width <= 0 && rect.height <= 0))
+    if (rect === null || !(rect.width > 0 || rect.height > 0))
         return undefined;
     return { item, rect };
 };

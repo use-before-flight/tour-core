@@ -112,11 +112,11 @@ beforeEach(() => {
 
 interface HostProps {
   children?: ReactNode
-  welcome?: TourCardSpec
+  welcome?: TourProps['welcome']
   seen?: TourSeen
   keepClear?: TourProps['keepClear']
-  labels?: { close?: string }
-  container?: Element | null
+  labels?: TourProps['labels']
+  container?: TourProps['container']
 }
 
 // An application's host: it keeps the record and hands it back.
@@ -580,6 +580,17 @@ describe('the tour, drawn with React DOM', () => {
       screen.getByTestId('tour-card-title').id
     )
     expect(dialog.parentElement?.getAttribute('aria-live')).toBe('polite')
+  })
+
+  it('keeps the close button’s name where the application leaves it undefined', () => {
+    render(
+      <Host labels={{ close: undefined }}>
+        <Control spec={A} />
+      </Host>
+    )
+    expect(screen.getByTestId('tour-close').getAttribute('aria-label')).toBe(
+      'Close'
+    )
   })
 
   it("takes the close button's name from the application", () => {

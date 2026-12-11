@@ -1,6 +1,7 @@
 import type { ScrollViewImperativeMethods } from 'react-native'
 import { TOUR_CARD_GAP } from '../tourPlacement.js'
 import type { TourElement, TourRect } from '../tourRegistry.js'
+import type { TourBox } from '../tour/tourProps.js'
 
 // React Native has no `scrollIntoView`, and a host element has no way to
 // scroll itself; but a ScrollView, and so every list, adds its `scrollTo`
@@ -19,7 +20,7 @@ const MEASURES = [
 
 type ScrollViewElement = Pick<ScrollViewImperativeMethods, 'scrollTo'> & {
   readonly [Measure in (typeof MEASURES)[number]]: number
-} & { getBoundingClientRect(): TourRect }
+} & TourBox
 
 const isScrollView = (node: object): node is ScrollViewElement =>
   'scrollTo' in node &&

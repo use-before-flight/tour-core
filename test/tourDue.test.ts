@@ -92,6 +92,8 @@ describe('which cards are due, in what order', () => {
     expect(ids(reg)).toEqual([])
     rect = { ...SIZED, width: 0 }
     expect(ids(reg)).toEqual(['hidden'])
+    rect = { ...SIZED, width: Number.NaN, height: Number.NaN }
+    expect(ids(reg)).toEqual([])
   })
 
   it('counts a card that rings nothing for as long as it is registered', () => {

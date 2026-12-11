@@ -83,9 +83,10 @@ export const useTourLayer = ({
   return { display, close }
 }
 
+// A label given as undefined keeps its default, so the close button is
+// never left without a name.
 export const tourLabels = (labels: TourBaseProps['labels']): TourLabels => ({
-  ...TOUR_LABELS,
-  ...labels,
+  close: labels?.close ?? TOUR_LABELS.close,
 })
 
 interface BoundaryProps {

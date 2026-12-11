@@ -7,7 +7,7 @@ import {
 } from 'react'
 import { useRegisteringRef } from './tourRef.js'
 import type { TourRef } from './tourRef.js'
-import type { TourElement, TourRect, TourRegistry } from './tourRegistry.js'
+import type { TourElement, TourRegistry, TourRing } from './tourRegistry.js'
 import type { TourCardSpec } from './tourSpec.js'
 
 // THE REGISTRY OF THE PAGE, handed down to every control that declares a
@@ -20,7 +20,7 @@ export const TourRegistryProvider = TourRegistryContext.Provider
 export const useTourRegistry = (): TourRegistry | null =>
   useContext(TourRegistryContext)
 
-export type TourItemRing = 'nothing' | (() => TourRect | null) | undefined
+export type TourItemRing = Exclude<TourRing, 'element'> | undefined
 
 // A card's ref on a registry named outright, for `Tour`'s own welcome,
 // which registers on the registry it provides below itself.

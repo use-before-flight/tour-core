@@ -1,5 +1,5 @@
 import { describe, expect, it, mock } from 'bun:test'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { tourCardsIn } from '../src/cards/index.js'
 import { cardsSeen, tourCardFaults } from '../src/index.js'
 import type { TourCardSpec } from '../src/index.js'
@@ -31,6 +31,13 @@ describe('every card a folder declares', () => {
       [join(folder('sound'), 'b', 'inner.tour.ts')],
       [join(folder('sound'), 'later.tour.ts')],
     ])
+  })
+
+  it('loads each file by its whole path where the folder is named from the working folder', () => {
+    const load = mock(require)
+    const cards = tourCardsIn(relative(process.cwd(), folder('sound')), load)
+    expect(ids(cards)).toEqual(['search', 'welcome', 'help', 'zoom'])
+    expect(load.mock.calls[0]).toEqual([join(folder('sound'), 'a.tour.ts')])
   })
 
   it('names the file and the export that is not a card', () => {

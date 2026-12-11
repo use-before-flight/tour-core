@@ -204,7 +204,11 @@ afterEach(() => {
   }
 })
 
-const Host = ({ children }: { children?: ReactNode }) => {
+interface HostProps {
+  children?: ReactNode
+}
+
+const Host = ({ children }: HostProps) => {
   const [record, setRecord] = useState(() => readTourSeen({}))
   return (
     <Tour

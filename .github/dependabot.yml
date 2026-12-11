@@ -17,7 +17,8 @@ updates:
       - dependency-name: 'react-native'
       - dependency-name: '@react-native/*'
     # Minor and patch bumps come one pull request a group; a major bump comes
-    # alone, so each breaking change can be read and reverted by itself.
+    # alone, so each one that changes an interface can be read and reverted
+    # by itself.
     groups:
       dev-dependencies:
         dependency-type: development

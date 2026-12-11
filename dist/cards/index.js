@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { isTourCard } from '../tourSpec.js';
 const byName = ([a], [b]) => a < b ? -1 : a > b ? 1 : 0;
 // EVERY CARD AN APPLICATION DECLARES, for its tests and tools: every
@@ -22,11 +22,12 @@ const byName = ([a], [b]) => a < b ? -1 : a > b ? 1 : 0;
 // For Node and Bun alone: it reads the file system, which no
 // application's bundle can.
 export const tourCardsIn = (folder, load) => {
-    const files = readdirSync(folder, { recursive: true, encoding: 'utf8' })
+    const root = resolve(folder);
+    const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
         .filter((file) => file.endsWith('.tour.ts'))
         .sort();
     const cards = files.flatMap((file) => {
-        const path = join(folder, file);
+        const path = join(root, file);
         const loaded = load(path);
         if (typeof loaded !== 'object' || loaded === null) {
             throw new Error(`${path} loads as no module of exports.`);

@@ -53,9 +53,10 @@ export const useTourLayer = ({ registry, seen, onSeen, onShowing, keepClear, fai
     });
     return { display, close };
 };
+// A label given as undefined keeps its default, so the close button is
+// never left without a name.
 export const tourLabels = (labels) => ({
-    ...TOUR_LABELS,
-    ...labels,
+    close: labels?.close ?? TOUR_LABELS.close,
 });
 // ROUND THE LAYER, so a throw while drawing a card fails the tour and
 // leaves the application drawn.

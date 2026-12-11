@@ -9,14 +9,14 @@ import { decideTour } from '../tourDecide.js'
 import type { TourEvent, TourShowing } from '../tourDecide.js'
 import { dueCards } from '../tourDue.js'
 import { cardsSeen, isUnseen } from '../tourRecord.js'
-import type { TourSeen } from '../tourRecord.js'
 import type { TourRegistry } from '../tourRegistry.js'
+import type { TourBaseProps } from './tourProps.js'
 
-export type TourConductorOptions = {
+export type TourConductorOptions = Pick<
+  TourBaseProps,
+  'seen' | 'onSeen' | 'onShowing'
+> & {
   readonly registry: TourRegistry
-  readonly seen: TourSeen
-  readonly onSeen: (entries: TourSeen) => void
-  readonly onShowing?: (showing: TourShowing | null) => void
   readonly fail: (error: unknown) => void
 }
 
