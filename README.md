@@ -99,7 +99,7 @@ expect(tourCardFaults(tourCardsIn(SRC, require))).toEqual([])
 
 ## What it draws
 
-The card holds its title, with the close button at its end, on the line of the title's first words however tall the button is, and then its words. It stands below its ring if all of it fits there, else above, centred on it and kept on the screen; in the middle when it fits on neither side or rings nothing; but beside the ring, to its left if there is room and else to its right, level with it, where the middle would cover the ring, as round an edge the height of the screen, since the user may use what the ring holds (`placeTourCard`). It is placed before it is painted, from its own size.
+The card holds its title, with the close button at its end, on the line of the title's first words however tall the button is, and then its words. It stands below its ring if all of it fits there, else above, centred on it and kept on the screen. Where it fits on neither, as round a panel or an edge the height of the screen, it stands beside the ring, to its left if there is room and else to its right, level with it and kept on the screen, so it is near what it explains and over none of what the user may use. It stands in the middle of the screen when it rings nothing, or has room on no side (`placeTourCard`). It is placed before it is painted, from its own size.
 
 Everything but the card lets presses through to the page: the user may scroll, type and press round a card, and a press that changes the page withdraws a card whose control goes. A dialog or sheet drawn over the page covers the card, which waits beneath it.
 

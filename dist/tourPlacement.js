@@ -5,10 +5,6 @@ export const TOUR_CARD_GAP = 12;
 export const TOUR_RING_GROWTH = 4;
 // Clear of the screen's edges, so a card never touches them.
 export const TOUR_SCREEN_EDGE = 8;
-const covers = (placed, card, ring) => placed.left < ring.left + ring.width &&
-    ring.left < placed.left + card.width &&
-    placed.top < ring.top + ring.height &&
-    ring.top < placed.top + card.height;
 const centred = (card, screen) => ({
     left: Math.max(TOUR_SCREEN_EDGE, (screen.width - card.width) / 2),
     top: Math.max(TOUR_SCREEN_EDGE, (screen.height - card.height) / 2),
@@ -45,8 +41,6 @@ export const placeTourCard = ({ ring, card, screen, keepClear = null, }) => {
     const above = ring.top - TOUR_CARD_GAP - card.height;
     if (onScreen(above, card, screen))
         return { left, top: above };
-    const middle = centred(card, screen);
-    if (!covers(middle, card, ring))
-        return middle;
-    return beside(ring, ring, card, screen) ?? middle;
+    const level = ring.top < screen.height && ring.top + ring.height > 0;
+    return ((level ? beside(ring, ring, card, screen) : null) ?? centred(card, screen));
 };

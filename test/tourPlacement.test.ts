@@ -43,7 +43,7 @@ describe('where the card goes', () => {
     })
   })
 
-  it('stands beside a ring the middle would cover, as an edge the height of the screen', () => {
+  it('stands beside a ring too tall for it to stand above or below, as an edge the height of the screen', () => {
     const edge = { left: 600, top: 0, width: 8, height: 800 }
     expect(placeTourCard({ ring: edge, card: CARD, screen: SCREEN })).toEqual({
       left: 600 - TOUR_CARD_GAP - 300,
@@ -57,11 +57,20 @@ describe('where the card goes', () => {
     ).toBe(358 + TOUR_CARD_GAP)
   })
 
-  it('stands in the middle round a tall ring the middle leaves clear', () => {
-    const edge = { left: 900, top: 0, width: 8, height: 800 }
-    expect(placeTourCard({ ring: edge, card: CARD, screen: SCREEN })).toEqual({
-      left: 350,
+  it('stands beside a tall ring the middle would leave clear, rather than far from it', () => {
+    const panel = { left: 900, top: 0, width: 100, height: 800 }
+    expect(placeTourCard({ ring: panel, card: CARD, screen: SCREEN })).toEqual({
+      left: 900 - TOUR_CARD_GAP - 300,
       top: 300,
+    })
+  })
+
+  it('stands beside a tall ring level with as much of it as the screen holds', () => {
+    // Its middle level with the screen's top edge.
+    const tall = { left: 600, top: -1000, width: 8, height: 2000 }
+    expect(placeTourCard({ ring: tall, card: CARD, screen: SCREEN })).toEqual({
+      left: 600 - TOUR_CARD_GAP - 300,
+      top: TOUR_SCREEN_EDGE,
     })
   })
 
