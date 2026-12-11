@@ -397,6 +397,29 @@ describe('the tour, drawn with React DOM', () => {
     }
   })
 
+  it('draws the ring and card where the control is in the frame it moves, before the browser paints', async () => {
+    render(
+      <Host>
+        <Control spec={A} rect={at(100, 100)} />
+      </Host>
+    )
+    const control = document.querySelector<HTMLElement>('[data-control="a"]')
+    if (control === null) throw new Error('Not drawn.')
+    control.dataset.rect = at(100, 300)
+    const was: unknown = Reflect.get(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', false)
+    try {
+      frames.nextAsBrowser()
+      // The microtasks a browser runs after a frame's callbacks, before it
+      // paints.
+      await Promise.resolve()
+      expect(style('tour-ring').top).toBe(`${300 - TOUR_RING_GROWTH}px`)
+      expect(style('tour-card').top).toBe(`${340 + TOUR_CARD_GAP}px`)
+    } finally {
+      Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', was)
+    }
+  })
+
   it('cuts the ring and card at the layer’s edge, so they give the page nothing more to scroll', () => {
     render(
       <Host>

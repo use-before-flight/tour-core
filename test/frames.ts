@@ -33,6 +33,13 @@ export const testFrames = () => {
         for (const callback of due.values()) callback(0)
       })
     },
+    // Runs them as a browser does, outside `act`, which would otherwise
+    // render whatever they change before it answers.
+    nextAsBrowser: () => {
+      const due = queued
+      queued = new Map()
+      for (const callback of due.values()) callback(0)
+    },
     waiting: () => queued.size,
   }
 }

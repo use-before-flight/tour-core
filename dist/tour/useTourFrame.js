@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { showingItem } from '../tourDue.js';
 import { placeTourCard, TOUR_RING_GROWTH, unionOf } from '../tourPlacement.js';
 const from = (rect, origin) => ({
@@ -57,6 +57,31 @@ const sameDisplay = (a, b) => a !== null &&
     sameRect(a.rect, b.rect) &&
     sameRect(a.around, b.around) &&
     sameRect(a.keepClear, b.keepClear);
+// WHAT THE LAYER DRAWS, kept outside React and read through
+// useSyncExternalStore: React renders a change to such a store in a
+// microtask, before the browser paints, where a state set on an animation
+// frame is rendered after it, and the ring and card would be painted a
+// frame behind a moving control.
+const createDisplayStore = () => {
+    let value = null;
+    const listeners = new Set();
+    return {
+        get: () => value,
+        set: (next) => {
+            if (next === null ? value === null : sameDisplay(value, next))
+                return;
+            value = next;
+            for (const listener of listeners)
+                listener();
+        },
+        subscribe: (listener) => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
+    };
+};
 // THE FRAME LOOP, for as long as a card shows: at every frame it measures
 // what the card rings, what its control has open, the layer and the boxes
 // that clip the control, so the ring and card move with the control as the
@@ -72,14 +97,15 @@ const sameDisplay = (a, b) => a !== null &&
 // for no more frames.
 export const useTourFrame = (options) => {
     const { registry, showing } = options;
-    const [display, setDisplay] = useState(null);
+    const [store] = useState(createDisplayStore);
+    const display = useSyncExternalStore(store.subscribe, store.get, store.get);
     const latest = useRef(options);
     useLayoutEffect(() => {
         latest.current = options;
     });
     useLayoutEffect(() => {
         if (showing === null) {
-            setDisplay(null);
+            store.set(null);
             return;
         }
         const { card } = showing;
@@ -135,7 +161,7 @@ export const useTourFrame = (options) => {
                 keepClear: clear === null ? null : from(clear, layer),
                 onScreen: seen,
             };
-            setDisplay((was) => (sameDisplay(was, next) ? was : next));
+            store.set(next);
         };
         const loop = () => {
             frame = null;
@@ -153,7 +179,7 @@ export const useTourFrame = (options) => {
             if (frame !== null)
                 cancelAnimationFrame(frame);
         };
-    }, [registry, showing]);
+    }, [registry, showing, store]);
     return display;
 };
 // WHERE THE CARD IS DRAWN, worked out before it is painted from its own
