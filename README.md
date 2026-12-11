@@ -22,7 +22,7 @@ The built files are committed, so nothing is built on install. It needs React 19
 
 - **Card**: an id, a revision, a title and words, and optionally a condition on the record. The id is kept on users' devices, so it is never reused for different words; raising the revision shows the card again to everyone who saw an earlier one.
 - **Record**: for each card seen, the revision seen, marked as the user closes the card.
-- **Drawn**: registered, with a rectangle of some size, on the screen or off it. A control hidden, or not displayed, has no size, so its card waits until it is shown. A card that rings nothing is drawn while it is registered.
+- **Drawn**: registered, with a rectangle of some size, on the screen or off it. A card that rings nothing is drawn while it is registered. A control a style hides, as by `display: none` from a class or a media query, has no size, but `Tour` does not see a style show it again, since it looks only as controls register; and one hidden by `visibility: hidden` or `opacity: 0` keeps its size, so its card would ring nothing the user can see. So an application registers no card while its control is hidden, by handing `useTourItem` `null` or by not drawing the control, as a control React does not draw registers none.
 - **Due**: unseen, drawn, and its condition holds.
 - **Page order**: the order the page draws the cards' elements, an element before everything inside it, as `compareDocumentPosition` answers it in a browser and in React Native. A browser answers it only within one tree, so a control drawn inside a shadow root takes whatever place among the others the browser chooses.
 - **Look**: working out the due cards and deciding what shows. `Tour` looks as it mounts, on the animation frame after a control registers or unregisters, so a page's registrations count once, and whenever the record changes; and decides at once as a card is closed. Nothing else changes what is due, so there is no timer.
@@ -38,7 +38,8 @@ The built files are committed, so nothing is built on install. It needs React 19
 Render `Tour` once, round the page, from the renderer for your platform, with the record, a way to add to it, your stylesheet and, if you have one, the welcome:
 
 ```tsx
-import { isNewcomer, Tour } from 'tour-core/dom' // or 'tour-core/native'
+import { useEffect, useState } from 'react'
+import { isNewcomer, readTourSeen, Tour } from 'tour-core/dom' // or 'tour-core/native'
 import type { TourCardSpec } from 'tour-core/dom'
 
 const WELCOME: TourCardSpec = {
@@ -49,19 +50,23 @@ const WELCOME: TourCardSpec = {
   when: isNewcomer,
 }
 
-const App = () => (
-  <Tour
-    welcome={WELCOME}
-    seen={seen}
-    onSeen={(entries) => saveSeen({ ...seen, ...entries })}
-    styles={tourStyles}
-  >
-    <Page />
-  </Tour>
-)
+const App = () => {
+  const [seen, setSeen] = useState(() => readTourSeen(loadSeen()))
+  useEffect(() => saveSeen(seen), [seen])
+  return (
+    <Tour
+      welcome={WELCOME}
+      seen={seen}
+      onSeen={(entries) => setSeen((was) => ({ ...was, ...entries }))}
+      styles={tourStyles}
+    >
+      <Page />
+    </Tour>
+  )
+}
 ```
 
-`seen` is the record, as the application keeps it; `onSeen` hands it the entry a close marks, to add and hand back. What it marks counts at once, so a record that comes back later shows no card again in the meantime. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
+`seen` is the record, as the application keeps it; `onSeen` hands it the entry a close marks, to add and hand back. Add it to the record as it stands when the entry arrives, as the functional update above does, not to the record as the page last drew it: a user may close two cards before the record comes back, and the second entry, added to a record without the first, would lose it. What it marks counts at once, so a record that comes back later shows no card again in the meantime. Read a record from storage with `readTourSeen`, which keeps each sound entry and drops the rest.
 
 The welcome rings nothing and is registered on `Tour`'s own wrapper, which holds the page, so it comes first in page order. Declare it once, outside any component: a new declaration registers afresh.
 
