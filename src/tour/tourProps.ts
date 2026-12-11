@@ -32,7 +32,7 @@ export interface TourBaseProps {
   // record and hand back as `seen`.
   onSeen: (entries: TourSeen) => void
   labels?: Partial<TourLabels>
-  // After every look and close: the card showing, or null.
+  // Whenever the card showing changes: the card showing, or null.
   onShowing?: (showing: TourShowing | null) => void
   // Something of the tour's threw. `Tour` draws nothing more until it is
   // mounted again, and calls nothing more but `onShowing(null)`, if a card

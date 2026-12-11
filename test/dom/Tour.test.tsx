@@ -601,7 +601,7 @@ describe('the tour, drawn with React DOM', () => {
     )
     frames.next()
     expect(screen.queryByTestId('tour-card')).toBeNull()
-    expect(told).toEqual([null])
+    expect(told).toEqual([])
   })
 })
 
@@ -655,5 +655,35 @@ describe('a tour that fails', () => {
     expect(screen.queryByTestId('tour-layer')).toBeNull()
     expect(screen.getByText('The page')).not.toBeNull()
     expect(told.at(-1)).toBeNull()
+  })
+
+  it('leaves the page drawn when the application’s own callbacks throw as the tour goes', () => {
+    const reported: unknown[] = []
+    const page = (tour: boolean) => (
+      <>
+        <p>The page</p>
+        {tour && (
+          <Tour
+            seen={{}}
+            onSeen={() => {}}
+            onShowing={(showing) => {
+              if (showing === null) throw new Error('the clock has gone')
+            }}
+            onFailure={(error) => {
+              reported.push(error)
+              throw new Error('the report could not be sent')
+            }}
+            styles={STYLES}
+          >
+            <Control spec={A} />
+          </Tour>
+        )}
+      </>
+    )
+    const { rerender } = render(page(true))
+    expect(title()).toBe('The a')
+    expect(() => rerender(page(false))).not.toThrow()
+    expect(String(reported[0])).toContain('the clock has gone')
+    expect(screen.getByText('The page')).not.toBeNull()
   })
 })

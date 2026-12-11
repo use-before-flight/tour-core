@@ -30,9 +30,14 @@ export type TourConductorOptions = {
 // hands the record back, so a look in between does not show the card
 // again; it is forgotten once the record holds it.
 //
+// The application hears what shows only as it changes, so a page that
+// looks often, as one whose refs register again at every drawing does,
+// is not drawn again for nothing.
+//
 // Whatever throws, the application's own callbacks included, is handed
 // to `fail`: a look runs on a frame, outside React, where no error
-// boundary catches it.
+// boundary catches it, and the tour's going runs inside React's commit,
+// where a throw would take the application's page down with it.
 export const useTourConductor = (options: TourConductorOptions) => {
   const { registry, seen } = options
   const [showing, setShowing] = useState<TourShowing | null>(null)
@@ -53,14 +58,13 @@ export const useTourConductor = (options: TourConductorOptions) => {
           due.map(({ card }) => card),
           event
         )
-        if (decision.kind !== 'stay') {
-          shown.current = decision.kind === 'show' ? decision.showing : null
-          setShowing(shown.current)
-          if (decision.marks.length > 0) {
-            const entries = cardsSeen(decision.marks)
-            Object.assign(marked.current, entries)
-            onSeen(entries)
-          }
+        if (decision.kind === 'stay') return
+        shown.current = decision.kind === 'show' ? decision.showing : null
+        setShowing(shown.current)
+        if (decision.marks.length > 0) {
+          const entries = cardsSeen(decision.marks)
+          Object.assign(marked.current, entries)
+          onSeen(entries)
         }
         onShowing?.(shown.current)
       } catch (error) {
@@ -98,7 +102,12 @@ export const useTourConductor = (options: TourConductorOptions) => {
   // goes, whether it is unmounted or has failed.
   useEffect(
     () => () => {
-      if (shown.current !== null) latest.current.onShowing?.(null)
+      if (shown.current === null) return
+      try {
+        latest.current.onShowing?.(null)
+      } catch (error) {
+        latest.current.fail(error)
+      }
     },
     []
   )

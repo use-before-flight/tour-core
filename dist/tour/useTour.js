@@ -17,12 +17,20 @@ export const useTourHost = (welcome, onFailure) => {
     useLayoutEffect(() => {
         report.current = onFailure;
     });
+    // What the application's own report throws is dropped: there is nowhere
+    // left to report it, and thrown on it would take the page down for the
+    // tour's sake.
     const fail = useCallback((error) => {
         if (reported.current)
             return;
         reported.current = true;
         setFailed(true);
-        report.current?.(error);
+        try {
+            report.current?.(error);
+        }
+        catch {
+            // Dropped, as above.
+        }
     }, []);
     return { registry, welcomeRef, failed, fail };
 };

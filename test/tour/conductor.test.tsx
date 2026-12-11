@@ -76,7 +76,6 @@ describe('the conductor', () => {
   it('looks on the frame after the registry changes, once for many registrations', () => {
     const registry = createTourRegistry()
     const { showing, told } = conducted(registry)
-    expect(told).toEqual([null])
     control(registry, card('a'))
     control(registry, card('b'))
     control(registry, card('c'))
@@ -84,7 +83,7 @@ describe('the conductor', () => {
     expect(frames.waiting()).toBe(1)
     frames.next()
     expect(showing()).toBe('a')
-    expect(told).toEqual([null, 'a'])
+    expect(told).toEqual(['a'])
   })
 
   it('keeps a card whose control React takes away and hands back before the frame', () => {
@@ -96,7 +95,7 @@ describe('the conductor', () => {
     control(registry, card('a'))
     frames.next()
     expect(showing()).toBe('a')
-    expect(told).toEqual(['a', 'a'])
+    expect(told).toEqual(['a'])
   })
 
   it('decides at once at a close, and writes the card it marks', () => {
@@ -134,16 +133,19 @@ describe('the conductor', () => {
     expect(showing()).toBe('c')
   })
 
-  it('tells the application what shows after every look and close', () => {
+  it('tells the application what shows only as it changes, not at every look', () => {
     const registry = createTourRegistry()
-    control(registry, card('a'))
     const { result, rerender, told } = conducted(registry)
+    expect(told).toEqual([])
+    control(registry, card('a'))
+    frames.next()
     control(registry, card('b'))
     frames.next()
     rerender({ seen: readTourSeen({ z: 1 }) })
     act(() => result.current.look())
     act(() => result.current.close())
-    expect(told).toEqual(['a', 'a', 'a', 'a', 'b'])
+    act(() => result.current.close())
+    expect(told).toEqual(['a', 'b', null])
   })
 
   it('tells the application nothing shows as it goes', () => {
