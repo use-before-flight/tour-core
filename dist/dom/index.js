@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useCallback, useId, useMemo, useRef } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, } from 'react';
 import { createPortal } from 'react-dom';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { openedInBrowser } from '../tour/openedInBrowser.js';
@@ -32,8 +32,9 @@ const box = (rect) => ({
 // press.
 const HEADING = { display: 'flex', alignItems: 'baseline' };
 const TITLE = { flex: '1 1 auto', minWidth: 0 };
-// THE CARD AND ITS RING, drawn into the page's body, fixed to the window,
-// so no box that holds `Tour` clips them or stacks over them. The card
+// THE CARD AND ITS RING, fixed to the window, so no box that holds `Tour`
+// clips them or stacks over them. Drawn before the page, they are raised
+// over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
 // focus never moves.
@@ -73,13 +74,36 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
                         visibility: placement === null ? 'hidden' : undefined,
                     }, children: [_jsxs("div", { style: HEADING, children: [_jsx("h2", { id: titleId, "data-testid": "tour-card-title", className: styles.title, style: TITLE, children: drawn.card.title }), _jsx("button", { type: "button", "data-testid": "tour-close", "aria-label": words.close, className: styles.close, onClick: close, children: TOUR_CLOSE_MARK })] }), _jsx("p", { className: styles.body, children: drawn.card.body })] })) })] }));
 };
+// The element the layer is drawn into, put first in the one it is to be
+// drawn in, so the card's close button comes first in the order the
+// keyboard takes: React draws a portal's content after whatever the
+// element it is drawn into holds. It has no box of its own. Made once
+// drawn, so nothing is asked of a document while the page is drawn on a
+// server.
+const useFirstIn = (container) => {
+    const [first, setFirst] = useState(null);
+    useLayoutEffect(() => {
+        const into = container === undefined ? document.body : container;
+        if (into === null)
+            return;
+        const made = into.ownerDocument.createElement('div');
+        made.style.display = 'contents';
+        into.prepend(made);
+        setFirst(made);
+        return () => {
+            made.remove();
+            setFirst(null);
+        };
+    }, [container]);
+    return first;
+};
 // THE TOUR, FOR REACT DOM: rendered once round the page, it gives the
 // page its registry, registers the welcome on its own wrapper, which holds
 // the page and so comes first in page order without a box of its own, and
 // draws the card showing.
 export const Tour = ({ welcome, onFailure, container, children, ...rest }) => {
     const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure);
-    const into = container === undefined ? document.body : container;
+    const into = useFirstIn(container);
     return (_jsxs(TourRegistryProvider, { value: registry, children: [_jsx("div", { ref: welcomeRef, style: { display: 'contents' }, children: children }), !failed &&
                 into !== null &&
                 createPortal(_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }), into)] }));

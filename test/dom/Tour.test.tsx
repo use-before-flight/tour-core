@@ -479,16 +479,22 @@ describe('the tour, drawn with React DOM', () => {
     expect(style('tour-card').top).toBe(`${775 - TOUR_CARD_GAP}px`)
   })
 
-  it('draws into the page’s body, or into an element the application names once it is given', () => {
+  it('draws first in the page’s body, or in an element the application names once it is given, and takes away what it added', () => {
+    // What holds the layer, which is drawn into it.
+    const holder = () => screen.getByTestId('tour-layer').parentElement
     const { unmount } = render(
       <Host>
         <Control spec={A} />
       </Host>
     )
-    expect(screen.getByTestId('tour-layer').parentElement).toBe(document.body)
+    expect(document.body.firstElementChild).toBe(holder())
+    expect(holder()?.style.display).toBe('contents')
+    const added = holder()
     unmount()
+    expect(added?.isConnected).toBe(false)
 
     const named = document.createElement('div')
+    named.append(document.createElement('p'))
     document.body.append(named)
     const { rerender } = render(
       <Host container={null}>
@@ -501,9 +507,22 @@ describe('the tour, drawn with React DOM', () => {
         <Control spec={A} />
       </Host>
     )
-    expect(screen.getByTestId('tour-layer').parentElement).toBe(named)
+    expect(named.firstElementChild).toBe(holder())
     expect(title()).toBe('The a')
     named.remove()
+  })
+
+  it('puts the close button before the page’s own controls, in the order the keyboard takes', () => {
+    render(
+      <Host>
+        <Pressable spec={A} onPress={() => {}} />
+      </Host>
+    )
+    const page = screen.getByText('Search')
+    expect(
+      screen.getByTestId('tour-close').compareDocumentPosition(page) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('dresses each part with its class, and marks each with its test id', () => {

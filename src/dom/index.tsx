@@ -1,4 +1,11 @@
-import { useCallback, useId, useMemo, useRef } from 'react'
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
@@ -29,8 +36,8 @@ export type TourStyles = { readonly [Slot in TourSlot]?: string }
 
 export interface TourProps extends TourBaseProps {
   styles: TourStyles
-  // WHERE THE CARD AND RING ARE DRAWN: into the page's body, unless the
-  // application names an element of its own, from which they inherit
+  // WHERE THE CARD AND RING ARE DRAWN: first in the page's body, unless
+  // the application names an element of its own, from which they inherit
   // what the page sets by its ancestors (a theme chosen by an attribute,
   // the type) and which the application can mark as it marks its own
   // content. Null draws nothing until it is given, as an element the
@@ -71,8 +78,9 @@ interface LayerProps extends Omit<
   fail: (error: unknown) => void
 }
 
-// THE CARD AND ITS RING, drawn into the page's body, fixed to the window,
-// so no box that holds `Tour` clips them or stacks over them. The card
+// THE CARD AND ITS RING, fixed to the window, so no box that holds `Tour`
+// clips them or stacks over them. Drawn before the page, they are raised
+// over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
 // focus never moves.
@@ -166,6 +174,29 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   )
 }
 
+// The element the layer is drawn into, put first in the one it is to be
+// drawn in, so the card's close button comes first in the order the
+// keyboard takes: React draws a portal's content after whatever the
+// element it is drawn into holds. It has no box of its own. Made once
+// drawn, so nothing is asked of a document while the page is drawn on a
+// server.
+const useFirstIn = (container: Element | null | undefined): Element | null => {
+  const [first, setFirst] = useState<Element | null>(null)
+  useLayoutEffect(() => {
+    const into = container === undefined ? document.body : container
+    if (into === null) return
+    const made = into.ownerDocument.createElement('div')
+    made.style.display = 'contents'
+    into.prepend(made)
+    setFirst(made)
+    return () => {
+      made.remove()
+      setFirst(null)
+    }
+  }, [container])
+  return first
+}
+
 // THE TOUR, FOR REACT DOM: rendered once round the page, it gives the
 // page its registry, registers the welcome on its own wrapper, which holds
 // the page and so comes first in page order without a box of its own, and
@@ -178,7 +209,7 @@ export const Tour = ({
   ...rest
 }: TourProps) => {
   const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure)
-  const into = container === undefined ? document.body : container
+  const into = useFirstIn(container)
   return (
     <TourRegistryProvider value={registry}>
       <div ref={welcomeRef} style={{ display: 'contents' }}>

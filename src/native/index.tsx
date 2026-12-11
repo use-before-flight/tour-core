@@ -62,6 +62,9 @@ export interface TourProps extends TourBaseProps {
 // it is dropped, and the layer takes every press.
 const FIXED = StyleSheet.create({
   fill: { flex: 1 },
+  // Over the page, though drawn before it; laid under the application's
+  // `layer` style, which may raise it further.
+  raised: { zIndex: 1 },
   // Over the whole of `Tour`, taking no press itself. A ring or card
   // reaching past its edge is cut there, so on the web it gives no box
   // round `Tour` more to scroll.
@@ -192,7 +195,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
     <View
       ref={layerRef}
       testID="tour-layer"
-      style={[styles.layer, FIXED.layer]}
+      style={[FIXED.raised, styles.layer, FIXED.layer]}
     >
       {drawn?.ring && (
         <View
@@ -241,18 +244,21 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
 // THE TOUR, FOR REACT NATIVE AND REACT-NATIVE-WEB: rendered once round the
 // page, it gives the page its registry, registers the welcome on its own
 // wrapper, which holds the page and so comes first in page order, and
-// draws the card showing as the wrapper's last child, over the page.
+// draws the card showing as the wrapper's first child, raised over the
+// page. Drawn first, on the web the card's close button comes first in
+// the order the keyboard takes; on iOS, React Native mounts a positioned
+// view in the order of its z-index, so the layer is mounted last there.
 export const Tour = ({ welcome, onFailure, children, ...rest }: TourProps) => {
   const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure)
   return (
     <TourRegistryProvider value={registry}>
       <View ref={welcomeRef} style={FIXED.fill}>
-        {children}
         {!failed && (
           <TourBoundary onError={fail}>
             <Layer {...rest} registry={registry} fail={fail} />
           </TourBoundary>
         )}
+        {children}
       </View>
     </TourRegistryProvider>
   )

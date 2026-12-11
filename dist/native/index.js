@@ -17,6 +17,9 @@ export * from '../index.js';
 // it is dropped, and the layer takes every press.
 const FIXED = StyleSheet.create({
     fill: { flex: 1 },
+    // Over the page, though drawn before it; laid under the application's
+    // `layer` style, which may raise it further.
+    raised: { zIndex: 1 },
     // Over the whole of `Tour`, taking no press itself. A ring or card
     // reaching past its edge is cut there, so on the web it gives no box
     // round `Tour` more to scroll.
@@ -100,7 +103,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const titleId = useId();
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
-    return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
+    return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [FIXED.raised, styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
                         styles.card,
                         {
                             position: 'absolute',
@@ -114,8 +117,11 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
 // THE TOUR, FOR REACT NATIVE AND REACT-NATIVE-WEB: rendered once round the
 // page, it gives the page its registry, registers the welcome on its own
 // wrapper, which holds the page and so comes first in page order, and
-// draws the card showing as the wrapper's last child, over the page.
+// draws the card showing as the wrapper's first child, raised over the
+// page. Drawn first, on the web the card's close button comes first in
+// the order the keyboard takes; on iOS, React Native mounts a positioned
+// view in the order of its z-index, so the layer is mounted last there.
 export const Tour = ({ welcome, onFailure, children, ...rest }) => {
     const { registry, welcomeRef, failed, fail } = useTourHost(welcome, onFailure);
-    return (_jsx(TourRegistryProvider, { value: registry, children: _jsxs(View, { ref: welcomeRef, style: FIXED.fill, children: [children, !failed && (_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) }))] }) }));
+    return (_jsx(TourRegistryProvider, { value: registry, children: _jsxs(View, { ref: welcomeRef, style: FIXED.fill, children: [!failed && (_jsx(TourBoundary, { onError: fail, children: _jsx(Layer, { ...rest, registry: registry, fail: fail }) })), children] }) }));
 };

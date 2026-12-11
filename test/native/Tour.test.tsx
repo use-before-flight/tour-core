@@ -296,6 +296,29 @@ describe('the tour, drawn with React Native', () => {
     })
   })
 
+  it('draws the layer before the page, raised over it unless the application raises it further', () => {
+    const { unmount } = render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    const control = document.querySelector('[data-control="a"]')
+    expect(control).not.toBeNull()
+    expect(
+      control !== null &&
+        screen.getByTestId('tour-layer').compareDocumentPosition(control) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(styleOf('tour-layer')).toMatchObject({ zIndex: 2 })
+    unmount()
+    render(
+      <Tour seen={{}} onSeen={() => {}} styles={{}}>
+        <Control spec={A} />
+      </Tour>
+    )
+    expect(styleOf('tour-layer')).toMatchObject({ zIndex: 1 })
+  })
+
   // react-native-web lets presses pass by a view only from a style made with
   // StyleSheet.create; written straight onto the element, `box-none` is lost.
   it('lets presses pass by the layer and the ring in styles StyleSheet.create made', () => {
