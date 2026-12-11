@@ -1,4 +1,4 @@
-export { TOUR_CARD_ID_PATTERN, tourCardFaults } from './tourSpec.js';
+export { isTourCard, TOUR_CARD_ID_PATTERN, tourCardFaults } from './tourSpec.js';
 export type { TourCardSpec } from './tourSpec.js';
 export { cardsSeen, isNewcomer, isUnseen, readTourSeen } from './tourRecord.js';
 export type { TourSeen } from './tourRecord.js';

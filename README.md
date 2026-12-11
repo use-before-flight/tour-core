@@ -83,10 +83,10 @@ const SearchBox = () => <input ref={useTourItem(SEARCH_CARD)} />
 
 `useTourItem(card, 'nothing')` registers a card that rings nothing and stands in the middle of the screen; `useTourItem(card, measure)` one that rings whatever `measure` returns, for something with no element of its own, such as a part of a drawing. Either way the element gives the card its place in page order. A `null` card registers nothing, which is how a control declares its card only while its own state allows: `useTourItem(locked ? LOCKED_CARD : null)`. With no `Tour` above it, in a story or a test of the control alone, `useTourItem` does nothing.
 
-Hold every card to the rules a compiler cannot check, in a test of the application's own:
+Hold every card to the rules a compiler cannot check, in a test of the application's own, over every card `tourCardsIn` finds (below):
 
 ```ts
-expect(tourCardFaults(ALL_CARDS)).toEqual([])
+expect(tourCardFaults(tourCardsIn(SRC, require))).toEqual([])
 ```
 
 ### Other props
@@ -162,9 +162,26 @@ A function that answers a cleanup calls in it what the card's ref answered, sinc
 - **The DOM renderer under jsdom or happy-dom.** Neither lays out, so every element measures as having no size, and only a card that rings nothing, such as the welcome, is due. To show a control's card, give its element's `getBoundingClientRect` a rectangle, and the layer's (`tour-layer`) the window's, since a card is drawn only while some of its control lies in the layer. A box round the control clips it only where the test's DOM computes the box's overflow, from a style the test gives it, so give such a box a rectangle too. A look after a control registers waits for the next animation frame, so wait for one (`findBy…`, `waitFor`) or run frames yourself through a `requestAnimationFrame` of your own; a close decides at once.
 - **The native renderer under React Native's Jest preset.** A ref on a `View`, `Text` or `TextInput` reaches the preset's stand-in for the host element, which answers neither `getBoundingClientRect` nor `compareDocumentPosition`. Give the stand-ins both, and the layer's a rectangle, as above. A stand-in clips a control as a scroll view where it is reached from the control through `parentNode` and has `scrollTo`, `getBoundingClientRect` and the DOM's scroll measures.
 
-To check that every declared card is reachable, draw each page inside one registry of your own and assert each card is registered: `createTourRegistry()`, `<TourRegistryProvider value={registry}>`, then `registry.items()`.
+### Every card an application declares
 
-The core also exports the model `Tour` is made of, for an application's own tests and tools: `dueCards` and `showingItem`, `decideTour`, `placeTourCard`, `isUnseen`, `isNewcomer` and `cardsSeen`.
+A card registers only while its control is drawn, so the registry cannot list every card. `tourCardsIn(folder, load)`, from `tour-core/cards`, finds them in the files that declare them, for an application's tests and tools:
+
+```ts
+import { cardsSeen, tourCardFaults } from 'tour-core'
+import { tourCardsIn } from 'tour-core/cards'
+
+const CARDS = tourCardsIn(path.join(__dirname, '../src'), require)
+expect(tourCardFaults(CARDS)).toEqual([])
+const everyCardSeen = cardsSeen(CARDS)
+```
+
+It finds every `*.tour.ts` under `folder`, at any depth, and answers every export of each, by the file's path and then the export's name. It loads each file with `load`, the caller's own `require`, so the file is turned from TypeScript as the caller's test runner or Node turns the rest of its code: Jest's `require` through its transform, Node's and Bun's by stripping the types. It throws, naming the file and the export, on any export that is not a card, and on finding no card at all, as under a folder named wrongly. It reads the file system, so it runs in Node and Bun alone, and an application's own code never imports it.
+
+So a `*.tour.ts` holds cards and nothing else, and imports only types and tour-core: it is loaded on its own, outside the application's bundler. A card declared anywhere else is not found.
+
+To check that every declared card is reachable, draw each page inside one registry of your own and assert each card `tourCardsIn` finds is registered: `createTourRegistry()`, `<TourRegistryProvider value={registry}>`, then `registry.items()`. To open pages as a user who has seen every card, hand the application `cardsSeen(tourCardsIn(…))` as the record.
+
+The core also exports the model `Tour` is made of, for an application's own tests and tools: `dueCards` and `showingItem`, `decideTour`, `placeTourCard`, `isUnseen`, `isNewcomer`, `cardsSeen`, and `isTourCard`, which tells a card by its shape.
 
 ## Working on it
 

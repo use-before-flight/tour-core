@@ -49,17 +49,18 @@ try {
   // Bun and the bundlers fill in a missing extension, so only Node can
   // show that one is missing. Node cannot load React Native, whose source
   // is Flow, so the native entry is loaded by the App's own tests instead.
+  // The card finder is for Node above all, as tests and tools load it.
   execFileSync(
     'node',
     [
       '--input-type=module',
       '-e',
-      "await import('./dist/index.js'); await import('./dist/dom/index.js')",
+      "await import('./dist/index.js'); await import('./dist/dom/index.js'); await import('./dist/cards/index.js')",
     ],
     { cwd: root, stdio: 'inherit' }
   )
   console.log(
-    `ok: dist/ is what the source builds to (${built.length} files), and Node loads the core and the DOM entry`
+    `ok: dist/ is what the source builds to (${built.length} files), and Node loads the core, the DOM entry and the card finder`
   )
 } finally {
   rmSync(scratch, { recursive: true, force: true })

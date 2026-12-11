@@ -41,5 +41,7 @@ export default tseslint.config(
     rules: { 'no-restricted-globals': ['error', 'window', 'document'] },
   },
   importsOnly(['src/dom/**'], ['react', 'react-dom']),
-  importsOnly(['src/native/**'], ['react', 'react-native'])
+  importsOnly(['src/native/**'], ['react', 'react-native']),
+  // Run by an application's tests and tools in Node or Bun, never bundled.
+  importsOnly(['src/cards/**'], ['node:fs', 'node:path'])
 )

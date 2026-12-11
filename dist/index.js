@@ -3,7 +3,7 @@
 // whose controls are drawn, in the order the page draws them. This core
 // imports React alone; `tour-core/native` and `tour-core/dom` each add the
 // `Tour` that draws the cards on their platform, and export all of this.
-export { TOUR_CARD_ID_PATTERN, tourCardFaults } from './tourSpec.js';
+export { isTourCard, TOUR_CARD_ID_PATTERN, tourCardFaults } from './tourSpec.js';
 export { cardsSeen, isNewcomer, isUnseen, readTourSeen } from './tourRecord.js';
 export { createTourRegistry } from './tourRegistry.js';
 export { dueCards, ringRect, showingItem } from './tourDue.js';
