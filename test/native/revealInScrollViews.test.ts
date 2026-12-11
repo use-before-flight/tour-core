@@ -154,6 +154,36 @@ describe('revealing a control on iOS', () => {
     expect(page.scrollTo).not.toHaveBeenCalled()
   })
 
+  // A content inset, as under a large title, rests a list below 0.
+  it('scrolls nothing for a control in view in a list resting under a large title', () => {
+    const list = scrollView(document.body, {
+      box: WINDOW,
+      top: -143,
+      height: 2000,
+    })
+    revealInScrollViews(
+      control(list.element, { left: 10, top: 160, width: 100, height: 40 })
+    )
+    expect(list.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('scrolls a list resting under a large title down as any other, and no further up than it rests', () => {
+    const list = scrollView(document.body, {
+      box: WINDOW,
+      top: -143,
+      height: 2000,
+    })
+    revealInScrollViews(
+      control(list.element, { left: 10, top: 450, width: 100, height: 40 })
+    )
+    revealInScrollViews(
+      control(list.element, { left: 10, top: -200, width: 100, height: 40 })
+    )
+    expect(list.scrollTo.mock.calls.map(([to]) => to.y)).toEqual([
+      -143 + 490 - 400 + TOUR_CARD_GAP,
+    ])
+  })
+
   it('passes by a view whose content fits it', () => {
     const page = scrollView(document.body, { box: WINDOW })
     revealInScrollViews(

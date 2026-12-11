@@ -48,7 +48,11 @@ const shift = (start, length, boxStart, boxLength) => {
         ? start - boxStart - TOUR_CARD_GAP
         : end - boxEnd + TOUR_CARD_GAP;
 };
-const within = (value, most) => Math.max(0, Math.min(value, most));
+// Where a scroll view goes along one axis: no further than its content
+// goes. A content inset, as under a large title, rests it below 0, so it
+// may stay as far below 0 as it already is, and one already past its
+// content's end may stay there.
+const moved = (at, by, most) => Math.max(Math.min(0, at), Math.min(at + by, Math.max(most, at)));
 // THE CONTROL SCROLLED INTO VIEW, animated, by every scroll view that holds
 // it, the innermost first. Each one's scroll moves the control within the
 // ones round it, so what it rings is moved by as much before the next is
@@ -68,10 +72,10 @@ export const revealInScrollViews = (element) => {
             continue;
         const box = node.getBoundingClientRect();
         const x = across > 1
-            ? within(node.scrollLeft + shift(rect.left, rect.width, box.left, box.width), across)
+            ? moved(node.scrollLeft, shift(rect.left, rect.width, box.left, box.width), across)
             : node.scrollLeft;
         const y = down > 1
-            ? within(node.scrollTop + shift(rect.top, rect.height, box.top, box.height), down)
+            ? moved(node.scrollTop, shift(rect.top, rect.height, box.top, box.height), down)
             : node.scrollTop;
         const dx = x - node.scrollLeft;
         const dy = y - node.scrollTop;
