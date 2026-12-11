@@ -19,19 +19,22 @@ const parentOf = (node: Element): Element | null => {
     : null
 }
 
-// THE BOXES THAT CLIP AN ELEMENT IN A BROWSER: each box round it whose
-// overflow is not visible, up to the document's body, whose overflow is the
-// window's, and the layer stands for the window. A box clips only what it
-// holds as a containing block: an element drawn absolute escapes every box
-// round it up to the first one positioned, and one drawn fixed escapes them
-// all. Counting a box that does not clip would hide a card for good and
-// hold the tour, so a box is left out where that is in doubt.
-export const clipsInBrowser = (element: TourElement): readonly TourBox[] => {
-  if (!isElement(element)) return []
+export type BrowserHolder = {
+  readonly node: Element
+  readonly style: CSSStyleDeclaration
+}
+
+// THE BOXES THAT HOLD AN ELEMENT IN A BROWSER, the innermost first, each
+// with its computed style: each box round it up to the document's body
+// that holds it as a containing block. An element drawn absolute escapes
+// every box round it up to the first one positioned, and one drawn fixed
+// escapes them all, and the window's scroll with them.
+export const holdersInBrowser = (
+  element: Element,
+  view: Window
+): { readonly boxes: readonly BrowserHolder[]; readonly fixed: boolean } => {
   const page = element.ownerDocument
-  const view = page.defaultView
-  if (view === null) return []
-  const boxes: Element[] = []
+  const boxes: BrowserHolder[] = []
   let position = view.getComputedStyle(element).position
   for (
     let node = parentOf(element);
@@ -44,10 +47,24 @@ export const clipsInBrowser = (element: TourElement): readonly TourBox[] => {
     if (style.display === 'contents') continue
     const positioned = style.position !== '' && style.position !== 'static'
     if (position === 'absolute' && !positioned) continue
-    if ([style.overflow, style.overflowX, style.overflowY].some(clips)) {
-      boxes.push(node)
-    }
+    boxes.push({ node, style })
     position = style.position
   }
-  return boxes
+  return { boxes, fixed: position === 'fixed' }
+}
+
+// THE BOXES THAT CLIP AN ELEMENT IN A BROWSER: each box that holds it
+// whose overflow is not visible, up to the document's body, whose overflow
+// is the window's, and the layer stands for the window. Counting a box
+// that does not clip would hide a card for good and hold the tour, so a
+// box is left out where that is in doubt.
+export const clipsInBrowser = (element: TourElement): readonly TourBox[] => {
+  if (!isElement(element)) return []
+  const view = element.ownerDocument.defaultView
+  if (view === null) return []
+  return holdersInBrowser(element, view)
+    .boxes.filter(({ style }) =>
+      [style.overflow, style.overflowX, style.overflowY].some(clips)
+    )
+    .map(({ node }) => node)
 }

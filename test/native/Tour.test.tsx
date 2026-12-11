@@ -12,7 +12,7 @@ import { createElement, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import type { TourCardSpec, TourSeen } from '../../src/index.js'
 import { testFrames } from '../frames.js'
-import { at, testLayout } from '../layout.js'
+import { at, scrollable, testLayout } from '../layout.js'
 
 // REACT NATIVE, STOOD IN FOR BY THE SUITE'S DOM: each view draws an
 // element carrying its test id, its accessibility props and its style,
@@ -456,26 +456,30 @@ describe('the tour, drawn with React Native', () => {
     expect(styleOf('tour-card')).toMatchObject({ top: 600 - TOUR_CARD_GAP })
   })
 
-  it('on the web, has the browser scroll a card’s control into view, with the card’s gap to spare', () => {
+  it('on the web, scrolls a card’s control into view in the browser’s way, with the card’s gap to spare', () => {
     platform.OS = 'web'
-    const margins: string[] = []
+    const asked: unknown[] = []
     const scrolled = spyOn(
       HTMLElement.prototype,
-      'scrollIntoView'
-    ).mockImplementation(function (this: HTMLElement) {
-      margins.push(this.style.getPropertyValue('scroll-margin-bottom'))
+      'scrollBy'
+    ).mockImplementation((...args: unknown[]) => {
+      asked.push(args[0])
     })
     try {
       render(
         <Host>
-          <Control spec={A} />
+          <div
+            data-rect={at(0, 0, 1000, 300)}
+            style={{ overflowY: 'auto' }}
+            ref={scrollable(1000, 300, 3000)}
+          >
+            <Control spec={A} rect={at(100, 270)} />
+          </div>
         </Host>
       )
-      expect(scrolled).toHaveBeenCalledTimes(1)
-      const control = document.querySelector<HTMLElement>('[data-control="a"]')
-      expect(scrolled.mock.contexts[0]).toBe(control)
-      expect(margins).toEqual(['12px'])
-      expect(control?.style.getPropertyValue('scroll-margin-bottom')).toBe('')
+      expect(asked).toEqual([
+        { left: 0, top: 310 + TOUR_CARD_GAP - 300, behavior: 'smooth' },
+      ])
     } finally {
       scrolled.mockRestore()
     }

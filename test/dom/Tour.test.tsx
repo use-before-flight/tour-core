@@ -27,7 +27,7 @@ import type {
   TourStyles,
 } from '../../src/dom/index.js'
 import { testFrames } from '../frames.js'
-import { at, testLayout } from '../layout.js'
+import { at, scrollable, testLayout } from '../layout.js'
 
 const frames = testFrames()
 testLayout()
@@ -361,75 +361,37 @@ describe('the tour, drawn with React DOM', () => {
     expect(title()).toBe('The a')
   })
 
-  it('scrolls each card’s control into view once, as the card arrives', () => {
+  it('scrolls each card’s control into view once, as the card arrives, with the card’s gap to spare', () => {
+    const asked: unknown[] = []
     const scrolled = spyOn(
       HTMLElement.prototype,
-      'scrollIntoView'
-    ).mockImplementation(function (this: HTMLElement) {})
+      'scrollBy'
+    ).mockImplementation((...args: unknown[]) => {
+      asked.push(args[0])
+    })
     try {
       render(
         <Host welcome={WELCOME}>
-          <Control spec={A} />
-          <Control spec={B} />
+          <div
+            data-rect={at(0, 0, 1000, 300)}
+            style={{ overflowY: 'auto' }}
+            ref={scrollable(1000, 300, 3000)}
+          >
+            <Control spec={A} rect={at(100, 270)} />
+            <Control spec={B} rect={at(100, 280)} />
+          </div>
         </Host>
       )
-      expect(scrolled).not.toHaveBeenCalled()
+      expect(asked).toEqual([])
       fireEvent.click(screen.getByTestId('tour-close'))
       frames.next()
       frames.next()
-      expect(scrolled).toHaveBeenCalledTimes(1)
-      expect(scrolled.mock.contexts[0]).toBe(
-        document.querySelector('[data-control="a"]')
-      )
-      expect(scrolled.mock.calls[0]?.[0]).toEqual({
-        block: 'nearest',
-        inline: 'nearest',
-        behavior: 'smooth',
-      })
+      expect(asked).toEqual([
+        { left: 0, top: 310 + TOUR_CARD_GAP - 300, behavior: 'smooth' },
+      ])
       fireEvent.click(screen.getByTestId('tour-close'))
-      expect(scrolled).toHaveBeenCalledTimes(2)
-      expect(scrolled.mock.contexts[1]).toBe(
-        document.querySelector('[data-control="b"]')
-      )
-    } finally {
-      scrolled.mockRestore()
-    }
-  })
-
-  it('scrolls a control into view with the card’s gap to spare, or its own larger scroll margin, and puts its own back', () => {
-    const margins: string[][] = []
-    const sides = ['top', 'right', 'bottom', 'left']
-    const scrolled = spyOn(
-      HTMLElement.prototype,
-      'scrollIntoView'
-    ).mockImplementation(function (this: HTMLElement) {
-      margins.push(
-        sides.map((side) =>
-          this.style.getPropertyValue(`scroll-margin-${side}`)
-        )
-      )
-    })
-    const Margined = () => (
-      <div
-        data-rect={at(100, 100)}
-        data-control="a"
-        style={{ scrollMarginTop: 47, scrollMarginBottom: 5 }}
-        ref={useTourItem(A)}
-      />
-    )
-    try {
-      render(
-        <Host>
-          <Margined />
-        </Host>
-      )
-      expect(margins).toEqual([['47px', '12px', '12px', '12px']])
-      const own = document.querySelector<HTMLElement>('[data-control="a"]')
-      expect(
-        sides.map((side) =>
-          own?.style.getPropertyValue(`scroll-margin-${side}`)
-        )
-      ).toEqual(['47px', '', '5px', ''])
+      expect(asked).toHaveLength(2)
+      expect(asked[1]).toMatchObject({ top: 320 + TOUR_CARD_GAP - 300 })
     } finally {
       scrolled.mockRestore()
     }
