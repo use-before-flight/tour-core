@@ -126,7 +126,7 @@ mock.module('react-native', () => ({
   AccessibilityInfo: { announceForAccessibility: announced },
 }))
 
-const { Tour, useTourItem, readTourSeen } =
+const { Tour, useTourItem, readTourSeen, TOUR_CARD_GAP } =
   await import('../../src/native/index.js')
 type TourStyles = import('../../src/native/index.js').TourStyles
 
@@ -164,6 +164,24 @@ interface ControlProps {
 
 const Control = ({ spec, rect = at(100, 100) }: ControlProps) => (
   <div data-rect={rect} data-control={spec.id} ref={useTourItem(spec)} />
+)
+
+interface PickerProps {
+  spec: TourCardSpec
+}
+
+// A picker along the foot of the window, with its list open upward.
+const Picker = ({ spec }: PickerProps) => (
+  <>
+    <button
+      type="button"
+      data-rect={at(450, 770, 100, 30)}
+      aria-expanded
+      aria-controls="modes"
+      ref={useTourItem(spec)}
+    />
+    <ul id="modes" data-rect={at(450, 600, 100, 160)} />
+  </>
 )
 
 let written: TourSeen[] = []
@@ -419,6 +437,23 @@ describe('the tour, drawn with React Native', () => {
     platform.OS = 'web'
     render(page)
     expect(drawn()).toEqual([false, false])
+  })
+
+  // React Native on iOS says nothing of what a control has open; on the
+  // web, react-native-web hands the page its aria-expanded and
+  // aria-controls.
+  it('stands the card clear of the list its control has open on the web, and not on iOS', () => {
+    const page = (
+      <Host>
+        <Picker spec={A} />
+      </Host>
+    )
+    const { unmount } = render(page)
+    expect(styleOf('tour-card')).toMatchObject({ top: 770 - TOUR_CARD_GAP })
+    unmount()
+    platform.OS = 'web'
+    render(page)
+    expect(styleOf('tour-card')).toMatchObject({ top: 600 - TOUR_CARD_GAP })
   })
 
   it('on the web, has the browser scroll a card’s control into view, with the card’s gap to spare', () => {

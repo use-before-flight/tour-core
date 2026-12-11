@@ -10,8 +10,10 @@ export type TourPlacement = {
 export declare const TOUR_CARD_GAP = 12;
 export declare const TOUR_RING_GROWTH = 4;
 export declare const TOUR_SCREEN_EDGE = 8;
-export declare const placeTourCard: ({ ring, card, screen, keepClear, }: {
+export declare const unionOf: (a: TourRect, b: TourRect) => TourRect;
+export declare const placeTourCard: ({ ring, around, card, screen, keepClear, }: {
     ring: TourRect | null;
+    around?: TourRect | null;
     card: TourSize;
     screen: TourSize;
     keepClear?: TourRect | null;

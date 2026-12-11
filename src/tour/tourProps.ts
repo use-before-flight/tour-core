@@ -39,9 +39,11 @@ export interface TourBaseProps {
   // was showing.
   onFailure?: (error: unknown) => void
   // A rectangle the card must not cover, given the whole of what it rings,
-  // both in the window's coordinates, such as an open menu whose row the
-  // card explains: the card stands beside it. Asked at every frame.
-  keepClear?: (ring: TourRect) => TourRect | null
+  // both in the window's coordinates, and the element registered, such as
+  // an open menu whose row the card explains: the card stands beside it.
+  // Asked at every frame, so the element lets an application find the menu
+  // from the row rather than search the page.
+  keepClear?: (ring: TourRect, element: TourElement) => TourRect | null
   children?: ReactNode
 }
 
@@ -57,6 +59,10 @@ export type TourPlatform = {
   // a card rings, as finding them may read styles, and each is measured
   // at every frame.
   readonly clipsOf: (element: TourElement) => readonly TourBox[]
+  // What the element has open, such as the list a picker opens, which the
+  // card stands clear of as of the control itself. Asked at every frame,
+  // as a list opens and shuts while the card shows.
+  readonly openedBy: (element: TourElement) => readonly TourBox[]
   // Scrolls what holds the element so it comes into view.
   readonly reveal: (element: TourElement) => void
   readonly announce: (card: TourCardSpec) => void
@@ -69,6 +75,9 @@ export type TourDisplay = {
   // null for nothing.
   readonly rect: TourRect | null
   readonly ring: TourRect | null
+  // What the card rings with whatever its control has open, which the card
+  // is placed round, from the layer's top left; null for nothing.
+  readonly around: TourRect | null
   readonly layer: TourSize
   readonly keepClear: TourRect | null
   // Whether the ring and card are drawn: while some of what the card

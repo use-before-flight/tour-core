@@ -2,6 +2,7 @@ import { useCallback, useId, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
+import { openedInBrowser } from '../tour/openedInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
@@ -79,6 +80,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
     () => ({
       measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
       clipsOf: clipsInBrowser,
+      openedBy: openedInBrowser,
       reveal: revealInBrowser,
       announce: () => {},
     }),

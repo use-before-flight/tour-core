@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, } from 'react-native';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
+import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
@@ -42,6 +43,10 @@ const reveal = (element) => {
         revealInScrollViews(element);
 };
 const clipsOf = (element) => Platform.OS === 'web' ? clipsInBrowser(element) : scrollViewsHolding(element);
+// On the web, react-native-web hands a view's `aria-expanded` and
+// `aria-controls` to the browser's element; on iOS, React Native gives no
+// way to read what a control has open.
+const openedBy = (element) => Platform.OS === 'web' ? openedInBrowser(element) : [];
 // iOS reads this; react-native-web's does nothing, and the card's live
 // region is announced instead.
 const announce = (card) => {
@@ -69,6 +74,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const platform = useMemo(() => ({
         measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
         clipsOf,
+        openedBy,
         reveal,
         announce,
     }), []);

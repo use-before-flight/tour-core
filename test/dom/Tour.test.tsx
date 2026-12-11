@@ -13,11 +13,14 @@ import type { ReactNode } from 'react'
 import {
   readTourSeen,
   TOUR_CARD_GAP,
+  TOUR_RING_GROWTH,
   Tour,
   useTourItem,
 } from '../../src/dom/index.js'
 import type {
   TourCardSpec,
+  TourElement,
+  TourProps,
   TourRect,
   TourSeen,
   TourShowing,
@@ -71,6 +74,32 @@ const Pressable = ({ spec, onPress }: PressableProps) => (
   </button>
 )
 
+interface PickerProps {
+  spec: TourCardSpec
+  open: boolean
+  listDrawn?: boolean
+  ring?: () => TourRect | null
+}
+
+// A picker along the foot of the window, whose list opens upward.
+const Picker = ({ spec, open, listDrawn = true, ring }: PickerProps) => (
+  <>
+    <button
+      type="button"
+      data-rect={at(450, 770, 100, 30)}
+      aria-expanded={open}
+      aria-controls="modes"
+      ref={useTourItem(spec, ring)}
+    />
+    {open && (
+      <ul
+        id="modes"
+        data-rect={listDrawn ? at(450, 600, 100, 160) : undefined}
+      />
+    )}
+  </>
+)
+
 let written: TourSeen[] = []
 let told: (string | null)[] = []
 let failures: unknown[] = []
@@ -85,7 +114,7 @@ interface HostProps {
   children?: ReactNode
   welcome?: TourCardSpec
   seen?: TourSeen
-  keepClear?: (ring: TourRect) => TourRect | null
+  keepClear?: TourProps['keepClear']
   labels?: { close?: string }
   container?: Element | null
 }
@@ -421,13 +450,62 @@ describe('the tour, drawn with React DOM', () => {
     expect(title()).toBe('The a')
   })
 
-  it('stands the card beside a rectangle the application keeps clear', () => {
+  it('stands the card beside a rectangle the application keeps clear, finding it from the element', () => {
+    const keepClear = mock(
+      (_ring: TourRect, _element: TourElement): TourRect => ({
+        left: 400,
+        top: 50,
+        width: 200,
+        height: 300,
+      })
+    )
     render(
-      <Host keepClear={() => ({ left: 400, top: 50, width: 200, height: 300 })}>
+      <Host keepClear={keepClear}>
         <Control spec={A} rect={at(450, 100)} />
       </Host>
     )
     expect(style('tour-card').left).toBe(`${400 - TOUR_CARD_GAP}px`)
+    const control = document.querySelector('[data-control="a"]')
+    expect(control).not.toBeNull()
+    expect(keepClear.mock.calls[0]?.[1] === control).toBe(true)
+  })
+
+  it('stands the card clear of the list its control has open, as the list opens and shuts', () => {
+    const page = (open: boolean) => (
+      <Host>
+        <Picker spec={A} open={open} />
+      </Host>
+    )
+    const { rerender } = render(page(false))
+    // The card, measured at no size, above the picker along the foot.
+    expect(style('tour-card').top).toBe(`${770 - TOUR_CARD_GAP}px`)
+    rerender(page(true))
+    frames.next()
+    expect(style('tour-card').top).toBe(`${600 - TOUR_CARD_GAP}px`)
+    expect(style('tour-ring').top).toBe(`${770 - TOUR_RING_GROWTH}px`)
+    rerender(page(false))
+    frames.next()
+    expect(style('tour-card').top).toBe(`${770 - TOUR_CARD_GAP}px`)
+  })
+
+  it('stands the card clear of no list that has no size yet, nor of one round a measured part', () => {
+    const { unmount } = render(
+      <Host>
+        <Picker spec={A} open listDrawn={false} />
+      </Host>
+    )
+    expect(style('tour-card').top).toBe(`${770 - TOUR_CARD_GAP}px`)
+    unmount()
+    render(
+      <Host>
+        <Picker
+          spec={A}
+          open
+          ring={() => ({ left: 460, top: 775, width: 20, height: 20 })}
+        />
+      </Host>
+    )
+    expect(style('tour-card').top).toBe(`${775 - TOUR_CARD_GAP}px`)
   })
 
   it('draws into the page’s body, or into an element the application names once it is given', () => {

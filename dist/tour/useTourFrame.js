@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { showingItem } from '../tourDue.js';
-import { placeTourCard, TOUR_RING_GROWTH } from '../tourPlacement.js';
+import { placeTourCard, TOUR_RING_GROWTH, unionOf } from '../tourPlacement.js';
 const from = (rect, origin) => ({
     left: rect.left - origin.left,
     top: rect.top - origin.top,
@@ -28,6 +28,8 @@ const inside = (area, box) => {
         bottom: Math.min(area.bottom, clip.bottom),
     };
 };
+// A list not yet drawn has no size, and lies nowhere to stand clear of.
+const hasArea = (rect) => rect.width > 0 && rect.height > 0;
 // Whether some of what a card rings can be seen in an area, the layer cut
 // down by every box that clips it, which may leave nothing. A control with
 // no width, or no height, is seen while it lies strictly inside the area.
@@ -53,11 +55,14 @@ const sameDisplay = (a, b) => a !== null &&
     a.layer.width === b.layer.width &&
     a.layer.height === b.layer.height &&
     sameRect(a.rect, b.rect) &&
+    sameRect(a.around, b.around) &&
     sameRect(a.keepClear, b.keepClear);
 // THE FRAME LOOP, for as long as a card shows: at every frame it measures
-// what the card rings, the layer and the boxes that clip the control, so
-// the ring and card move with the control as the page scrolls, and are
-// drawn only while some of the control can be seen. It measures first as
+// what the card rings, what its control has open, the layer and the boxes
+// that clip the control, so the ring and card move with the control as the
+// page scrolls and stand clear of a list it opens, and are drawn only
+// while some of the control can be seen. A card that rings a measured part
+// of its element rings no control that opens anything. It measures first as
 // the card arrives, before it is painted, so the card before it is never
 // painted in its place; and then it reveals the control and announces the
 // card. The boxes are found again only for a new element, as a list's row
@@ -101,9 +106,9 @@ export const useTourFrame = (options) => {
                     platform.reveal(found.item.element);
                 platform.announce(found.item.card);
             }
+            const { element, ring: rings } = found.item;
             let seen = true;
             if (found.rect !== null) {
-                const { element } = found.item;
                 if (clipped?.element !== element) {
                     clipped = { element, boxes: platform.clipsOf(element) };
                 }
@@ -111,13 +116,21 @@ export const useTourFrame = (options) => {
             }
             const rect = found.rect === null ? null : from(found.rect, layer);
             const ring = rect === null ? null : grown(rect);
+            const around = found.rect === null || rings !== 'element'
+                ? found.rect
+                : platform
+                    .openedBy(element)
+                    .map((box) => box.getBoundingClientRect())
+                    .filter(hasArea)
+                    .reduce(unionOf, found.rect);
             const clear = found.rect === null || keepClear === undefined
                 ? null
-                : keepClear(found.rect);
+                : keepClear(found.rect, element);
             const next = {
                 card: found.item.card,
                 rect,
                 ring,
+                around: around === null ? null : from(around, layer),
                 layer: { width: layer.width, height: layer.height },
                 keepClear: clear === null ? null : from(clear, layer),
                 onScreen: seen,
@@ -157,6 +170,7 @@ export const useTourPlacement = (display, measureCard) => {
             return;
         const { left, top } = placeTourCard({
             ring: display.rect,
+            around: display.around,
             card,
             screen: display.layer,
             keepClear: display.keepClear,

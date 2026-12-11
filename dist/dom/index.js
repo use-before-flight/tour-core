@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useId, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
+import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
@@ -39,6 +40,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const platform = useMemo(() => ({
         measureLayer: () => layerRef.current?.getBoundingClientRect() ?? null,
         clipsOf: clipsInBrowser,
+        openedBy: openedInBrowser,
         reveal: revealInBrowser,
         announce: () => { },
     }), []);

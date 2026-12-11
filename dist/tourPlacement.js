@@ -9,6 +9,17 @@ const centred = (card, screen) => ({
     left: Math.max(TOUR_SCREEN_EDGE, (screen.width - card.width) / 2),
     top: Math.max(TOUR_SCREEN_EDGE, (screen.height - card.height) / 2),
 });
+// The smallest rectangle that holds both.
+export const unionOf = (a, b) => {
+    const left = Math.min(a.left, b.left);
+    const top = Math.min(a.top, b.top);
+    return {
+        left,
+        top,
+        width: Math.max(a.left + a.width, b.left + b.width) - left,
+        height: Math.max(a.top + a.height, b.top + b.height) - top,
+    };
+};
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 // Whether a card at this top lies wholly on the screen, top to bottom. A
 // ring past the screen's top or foot, as one carried off by a pan can be,
@@ -26,21 +37,23 @@ const beside = (clear, ring, card, screen) => {
     }
     return null;
 };
-export const placeTourCard = ({ ring, card, screen, keepClear = null, }) => {
+export const placeTourCard = ({ ring, around = null, card, screen, keepClear = null, }) => {
     if (ring === null)
         return centred(card, screen);
+    const control = around ?? ring;
     if (keepClear !== null) {
-        const placed = beside(keepClear, ring, card, screen);
+        const placed = beside(unionOf(keepClear, control), ring, card, screen);
         if (placed !== null)
             return placed;
     }
     const left = clamp(ring.left + ring.width / 2 - card.width / 2, TOUR_SCREEN_EDGE, screen.width - card.width - TOUR_SCREEN_EDGE);
-    const below = ring.top + ring.height + TOUR_CARD_GAP;
+    const below = control.top + control.height + TOUR_CARD_GAP;
     if (onScreen(below, card, screen))
         return { left, top: below };
-    const above = ring.top - TOUR_CARD_GAP - card.height;
+    const above = control.top - TOUR_CARD_GAP - card.height;
     if (onScreen(above, card, screen))
         return { left, top: above };
     const level = ring.top < screen.height && ring.top + ring.height > 0;
-    return ((level ? beside(ring, ring, card, screen) : null) ?? centred(card, screen));
+    return ((level ? beside(control, ring, card, screen) : null) ??
+        centred(card, screen));
 };

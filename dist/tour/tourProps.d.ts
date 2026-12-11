@@ -16,13 +16,14 @@ export interface TourBaseProps {
     labels?: Partial<TourLabels>;
     onShowing?: (showing: TourShowing | null) => void;
     onFailure?: (error: unknown) => void;
-    keepClear?: (ring: TourRect) => TourRect | null;
+    keepClear?: (ring: TourRect, element: TourElement) => TourRect | null;
     children?: ReactNode;
 }
 export type TourBox = Pick<TourElement, 'getBoundingClientRect'>;
 export type TourPlatform = {
     readonly measureLayer: () => TourRect | null;
     readonly clipsOf: (element: TourElement) => readonly TourBox[];
+    readonly openedBy: (element: TourElement) => readonly TourBox[];
     readonly reveal: (element: TourElement) => void;
     readonly announce: (card: TourCardSpec) => void;
 };
@@ -30,6 +31,7 @@ export type TourDisplay = {
     readonly card: TourCardSpec;
     readonly rect: TourRect | null;
     readonly ring: TourRect | null;
+    readonly around: TourRect | null;
     readonly layer: TourSize;
     readonly keepClear: TourRect | null;
     readonly onScreen: boolean;
