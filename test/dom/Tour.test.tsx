@@ -397,6 +397,15 @@ describe('the tour, drawn with React DOM', () => {
     }
   })
 
+  it('cuts the ring and card at the layer’s edge, so they give the page nothing more to scroll', () => {
+    render(
+      <Host>
+        <Control spec={A} rect={at(100, 780)} />
+      </Host>
+    )
+    expect(style('tour-layer').overflow).toBe('hidden')
+  })
+
   it('lets every press but the card’s pass by to the page', () => {
     const pressed = mock(() => {})
     render(

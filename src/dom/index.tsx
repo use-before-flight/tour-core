@@ -39,9 +39,12 @@ export interface TourProps extends TourBaseProps {
 }
 
 // Over the whole window, whatever holds `Tour`, taking no press itself.
+// A ring or card reaching past the window's edge is cut there, so it gives
+// no box round the layer more to scroll.
 const LAYER: CSSProperties = {
   position: 'fixed',
   inset: 0,
+  overflow: 'hidden',
   pointerEvents: 'none',
 }
 

@@ -62,8 +62,14 @@ export interface TourProps extends TourBaseProps {
 // it is dropped, and the layer takes every press.
 const FIXED = StyleSheet.create({
   fill: { flex: 1 },
-  // Over the whole of `Tour`, taking no press itself.
-  layer: { ...StyleSheet.absoluteFill, pointerEvents: 'box-none' },
+  // Over the whole of `Tour`, taking no press itself. A ring or card
+  // reaching past its edge is cut there, so on the web it gives no box
+  // round `Tour` more to scroll.
+  layer: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+    pointerEvents: 'box-none',
+  },
   ring: { pointerEvents: 'none' },
   // The title, with the close button at its end on the line of its first
   // words, however tall the application makes the button to be easy to

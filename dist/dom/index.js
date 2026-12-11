@@ -11,9 +11,12 @@ import { TOUR_SCREEN_EDGE } from '../tourPlacement.js';
 import { TourRegistryProvider } from '../useTourItem.js';
 export * from '../index.js';
 // Over the whole window, whatever holds `Tour`, taking no press itself.
+// A ring or card reaching past the window's edge is cut there, so it gives
+// no box round the layer more to scroll.
 const LAYER = {
     position: 'fixed',
     inset: 0,
+    overflow: 'hidden',
     pointerEvents: 'none',
 };
 const box = (rect) => ({

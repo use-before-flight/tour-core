@@ -276,6 +276,7 @@ describe('the tour, drawn with React Native', () => {
     expect(styleOf('tour-layer')).toMatchObject({
       zIndex: 2,
       position: 'absolute',
+      overflow: 'hidden',
       pointerEvents: 'box-none',
     })
     expect(styleOf('tour-ring')).toMatchObject({
