@@ -1,3 +1,18 @@
+// Whether a value has a card's shape: for a value the compiler cannot
+// see, such as an export of a module loaded while a test runs.
+export const isTourCard = (value) => typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'string' &&
+    'revision' in value &&
+    typeof value.revision === 'number' &&
+    'title' in value &&
+    typeof value.title === 'string' &&
+    'body' in value &&
+    typeof value.body === 'string' &&
+    (!('when' in value) ||
+        value.when === undefined ||
+        typeof value.when === 'function');
 // Lower-case letters, digits and hyphens, so an id can be folded into a
 // longer one (a server's list of seen ids, say) without escaping.
 export const TOUR_CARD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
