@@ -34,12 +34,37 @@ const bodyIsBox = (page: Document, view: Window): boolean => {
   )
 }
 
+const isSet = (value: string): boolean => value !== '' && value !== 'none'
+
+const CONTAINED = /\b(?:layout|paint|strict|content)\b/
+const BECOMES_HOLDER =
+  /\b(?:transform|translate|rotate|scale|perspective|filter|backdrop-filter)\b/
+
+// A box that holds what is drawn fixed in it, as well as what is drawn
+// absolute: one transformed, given perspective, filtered, or contained in
+// layout or paint, or one that will be. Other styles may make a box a
+// holder too; a box counted that does not hold the control would hide its
+// card for good, so where that is in doubt the box is left out.
+const holdsFixed = (style: CSSStyleDeclaration): boolean =>
+  [
+    style.transform,
+    style.translate,
+    style.rotate,
+    style.scale,
+    style.perspective,
+    style.filter,
+    style.backdropFilter,
+  ].some(isSet) ||
+  CONTAINED.test(style.contain) ||
+  BECOMES_HOLDER.test(style.willChange)
+
 // THE BOXES THAT HOLD AN ELEMENT IN A BROWSER, the innermost first, each
 // with its computed style: each box round it up to the document's root
 // that holds it as a containing block, the body among them only where it
 // is a box of its own. An element drawn absolute escapes every box round
-// it up to the first one positioned, and one drawn fixed escapes them all,
-// and the window's scroll with them.
+// it up to the first one positioned or holding what is drawn fixed, and
+// one drawn fixed escapes every box up to the first holding what is drawn
+// fixed, and, where none does, the window's scroll with them.
 export const holdersInBrowser = (
   element: Element,
   view: Window
@@ -53,11 +78,13 @@ export const holdersInBrowser = (
     node !== null && node !== last && node !== page.documentElement;
     node = parentOf(node)
   ) {
-    if (position === 'fixed') break
     const style = view.getComputedStyle(node)
     // Drawn as its children alone, it has no box to clip with or hold by.
     if (style.display === 'contents') continue
-    const positioned = style.position !== '' && style.position !== 'static'
+    const holdsAll = holdsFixed(style)
+    if (position === 'fixed' && !holdsAll) continue
+    const positioned =
+      holdsAll || (style.position !== '' && style.position !== 'static')
     if (position === 'absolute' && !positioned) continue
     boxes.push({ node, style })
     position = style.position

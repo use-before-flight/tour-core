@@ -230,6 +230,42 @@ describe('revealing a control in a browser', () => {
     }
   })
 
+  it('scrolls the box round a transformed, filtered or contained box that holds a control drawn fixed or absolute', () => {
+    const holders: Partial<CSSStyleDeclaration>[] = [
+      { transform: 'translateX(0px)' },
+      { translate: '0px' },
+      { perspective: '400px' },
+      { filter: 'blur(1px)' },
+      { contain: 'paint' },
+      { willChange: 'transform' },
+    ]
+    for (const drawn of ['fixed', 'absolute']) {
+      for (const style of holders) {
+        const list = box(at(0, 0, 200, 300), 'auto')
+        const sheet = control(at(0, 0, 200, 1000), style)
+        const row = control(at(0, 400, 200, 40), { position: drawn })
+        nest(list.node, sheet, row)
+        revealInBrowser(row)
+        expect([drawn, style, list.scrollBy.mock.calls.length]).toEqual([
+          drawn,
+          style,
+          1,
+        ])
+      }
+      const list = box(at(0, 0, 200, 300), 'auto')
+      const plain = control(at(0, 0, 200, 1000), {
+        transform: 'none',
+        filter: 'none',
+        contain: 'style',
+        willChange: 'auto',
+      })
+      const row = control(at(0, 400, 200, 40), { position: drawn })
+      nest(list.node, plain, row)
+      revealInBrowser(row)
+      expect(list.scrollBy).not.toHaveBeenCalled()
+    }
+  })
+
   it('scrolls the body where it scrolls inside a root that hides its overflow, and not the window', () => {
     const root = document.documentElement
     const page = document.scrollingElement ?? root
