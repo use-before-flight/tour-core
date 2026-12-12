@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import type { RefObject } from 'react'
 import {
   AccessibilityInfo,
   Platform,
@@ -16,7 +17,7 @@ import type {
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { openedInBrowser } from '../tour/openedInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
-import { useFocusReturn } from '../tour/useFocusReturn.js'
+import { useTourFocus } from '../tour/useTourFocus.js'
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourBox, TourPlatform } from '../tour/tourProps.js'
 import {
@@ -119,12 +120,14 @@ interface CloseProps {
   name: string
   styles: TourStyles
   onPress: () => void
+  ref: RefObject<HostInstance | null>
 }
 
-const CloseButton = ({ name, styles, onPress }: CloseProps) => {
+const CloseButton = ({ name, styles, onPress, ref }: CloseProps) => {
   const [hovered, setHovered] = useState(false)
   return (
     <Pressable
+      ref={ref}
       role="button"
       aria-label={name}
       testID="tour-close"
@@ -162,8 +165,8 @@ interface LayerProps extends Omit<
 
 // THE CARD AND ITS RING, over the page and under anything drawn in a
 // window of its own, such as a Modal. The card takes presses; every other
-// press passes by to the page. It is announced politely as it arrives, and
-// focus never moves to it.
+// press passes by to the page. It is announced politely as it arrives,
+// and on the web takes focus as it arrives only while nothing has it.
 const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const layerRef = useRef<HostInstance>(null)
   const cardRef = useRef<HostInstance>(null)
@@ -194,8 +197,16 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
   // React Native on iOS says nothing of where VoiceOver is, so focus is
-  // returned on the web alone.
-  useFocusReturn(layerRef, drawn?.card.id ?? null, Platform.OS === 'web')
+  // moved on the web alone.
+  const closeRef = useRef<HostInstance>(null)
+  useTourFocus({
+    layerRef,
+    closeRef,
+    showing: display?.card.id ?? null,
+    drawn: drawn?.card.id ?? null,
+    placed: placement !== null,
+    enabled: Platform.OS === 'web',
+  })
 
   return (
     <View
@@ -238,7 +249,12 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
               >
                 {drawn.card.title}
               </Text>
-              <CloseButton name={words.close} styles={styles} onPress={close} />
+              <CloseButton
+                ref={closeRef}
+                name={words.close}
+                styles={styles}
+                onPress={close}
+              />
             </View>
             <Text style={styles.body}>{drawn.card.body}</Text>
           </View>

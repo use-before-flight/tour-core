@@ -617,8 +617,82 @@ describe('the tour, drawn with React DOM', () => {
   })
 })
 
-describe('focus as a card goes', () => {
+describe('focus', () => {
   const close = () => screen.getByTestId('tour-close')
+  const layer = () => screen.getByTestId('tour-layer')
+  const offAndOn = (rect: string) => (
+    <Host>
+      <input aria-label="Search" />
+      <Control spec={A} rect={rect} />
+    </Host>
+  )
+  const OFF = at(100, 802)
+  const ON = at(100, 300)
+
+  it('goes to the close button of a card that arrives while nothing has focus, once it can be seen, and to the next card’s as one closes', () => {
+    const seen: string[] = []
+    const record = (event: Event) => {
+      if (event.target === close()) seen.push(style('tour-card').visibility)
+    }
+    document.addEventListener('focusin', record)
+    render(
+      <Host>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    document.removeEventListener('focusin', record)
+    expect(seen).toEqual([''])
+    expect(document.activeElement).toBe(close())
+    fireEvent.click(close())
+    expect(title()).toBe('The b')
+    expect(document.activeElement).toBe(close())
+  })
+
+  it('goes to the close button of a card first drawn once its control is in view', () => {
+    const { rerender } = render(offAndOn(OFF))
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    rerender(offAndOn(ON))
+    frames.next()
+    expect(document.activeElement).toBe(close())
+  })
+
+  it('stays where it is in the page as a card arrives', () => {
+    const { rerender } = render(offAndOn(OFF))
+    const search = screen.getByRole('textbox', { name: 'Search' })
+    search.focus()
+    rerender(offAndOn(ON))
+    frames.next()
+    expect(title()).toBe('The a')
+    expect(document.activeElement).toBe(search)
+  })
+
+  it('stays on nothing as a card it left goes, and as the card is drawn again with its control back in view', async () => {
+    const { rerender } = render(offAndOn(ON))
+    close().blur()
+    await Promise.resolve()
+    rerender(offAndOn(OFF))
+    frames.next()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+    rerender(offAndOn(ON))
+    frames.next()
+    expect(title()).toBe('The a')
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('returns to the layer as a card closes with no card to follow', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+      </Host>
+    )
+    fireEvent.click(close())
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(document.activeElement).toBe(layer())
+    expect(layer().tabIndex).toBe(-1)
+    expect(layer().style.outlineStyle).toBe('none')
+  })
 
   it('returns to the element in the page that had it as it moved into the card', () => {
     render(
@@ -636,28 +710,11 @@ describe('focus as a card goes', () => {
     expect(document.activeElement).toBe(before)
   })
 
-  it('returns to the layer where nothing in the page had it, so the next stop is the next card’s close button', () => {
-    render(
-      <Host>
-        <Control spec={A} />
-        <Control spec={B} />
-      </Host>
-    )
-    close().focus()
-    fireEvent.click(close())
-    const layer = screen.getByTestId('tour-layer')
-    expect(document.activeElement).toBe(layer)
-    expect(layer.tabIndex).toBe(-1)
-    expect(layer.style.outlineStyle).toBe('none')
-    expect(layer.contains(close())).toBe(true)
-  })
-
   it('returns to the layer where the element that had it has left the page', () => {
     const page = (before: boolean) => (
       <Host>
         {before && <button type="button">Before</button>}
         <Control spec={A} />
-        <Control spec={B} />
       </Host>
     )
     const { rerender } = render(page(true))
@@ -665,7 +722,36 @@ describe('focus as a card goes', () => {
     close().focus()
     rerender(page(false))
     fireEvent.click(close())
-    expect(document.activeElement).toBe(screen.getByTestId('tour-layer'))
+    expect(document.activeElement).toBe(layer())
+  })
+
+  it('returns as the card is withdrawn where the browser tells of focus lost as the card goes', () => {
+    const page = (a: boolean) => (
+      <Host>
+        <button type="button">Before</button>
+        {a && <Control spec={A} />}
+      </Host>
+    )
+    const { rerender } = render(page(true))
+    const before = screen.getByText('Before')
+    before.focus()
+    close().focus()
+    const removeChild = Node.prototype.removeChild
+    const removing = spyOn(Node.prototype, 'removeChild').mockImplementation(
+      function <T extends Node>(this: Node, child: T): T {
+        const focused = document.activeElement
+        if (focused !== null && child.contains(focused)) {
+          focused.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+        }
+        removeChild.call(this, child)
+        return child
+      }
+    )
+    rerender(page(false))
+    frames.next()
+    removing.mockRestore()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(document.activeElement).toBe(before)
   })
 
   it('returns as the card is withdrawn, its control gone', () => {

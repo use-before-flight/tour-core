@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { openedInBrowser } from '../tour/openedInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
-import { useFocusReturn } from '../tour/useFocusReturn.js'
+import { useTourFocus } from '../tour/useTourFocus.js'
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
 import {
@@ -86,7 +86,7 @@ interface LayerProps extends Omit<
 // over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
-// focus never moves to it.
+// takes focus as it arrives only while nothing has it.
 const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const layerRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -116,7 +116,15 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const titleId = useId()
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
-  useFocusReturn(layerRef, drawn?.card.id ?? null, true)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useTourFocus({
+    layerRef,
+    closeRef,
+    showing: display?.card.id ?? null,
+    drawn: drawn?.card.id ?? null,
+    placed: placement !== null,
+    enabled: true,
+  })
 
   return (
     <div
@@ -162,6 +170,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
                 {drawn.card.title}
               </h2>
               <button
+                ref={closeRef}
                 type="button"
                 data-testid="tour-close"
                 aria-label={words.close}
