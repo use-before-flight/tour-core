@@ -9,6 +9,7 @@ export type TourLabels = {
 };
 export declare const TOUR_LABELS: TourLabels;
 export declare const TOUR_CLOSE_MARK = "\u00D7";
+export declare const TOUR_FIRST_CARD_DELAY = 500;
 export interface TourBaseProps {
     welcome?: TourCardSpec;
     seen: TourSeen;
@@ -16,6 +17,7 @@ export interface TourBaseProps {
     labels?: Partial<TourLabels>;
     onShowing?: (showing: TourShowing | null) => void;
     onFailure?: (error: unknown) => void;
+    firstCardDelay?: number;
     keepClear?: (ring: TourRect, element: TourElement) => TourRect | null;
     children?: ReactNode;
 }

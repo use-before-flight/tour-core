@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, describe, expect, it, jest, mock } from 'bun:test'
 import { act, renderHook } from '@testing-library/react'
 import { createTourRegistry, readTourSeen } from '../../src/index.js'
 import type {
@@ -7,6 +7,7 @@ import type {
   TourSeen,
   TourShowing,
 } from '../../src/index.js'
+import { TOUR_FIRST_CARD_DELAY } from '../../src/tour/tourProps.js'
 import { useTourConductor } from '../../src/tour/useTourConductor.js'
 import { testFrames } from '../frames.js'
 
@@ -44,6 +45,7 @@ const conducted = (registry: TourRegistry, seen: TourSeen = {}) => {
   const hook = renderHook(
     ({ seen: record }: Props) =>
       useTourConductor({
+        firstCardDelay: 0,
         registry,
         seen: record,
         onSeen: (entries) => {
@@ -170,5 +172,68 @@ describe('the conductor', () => {
     frames.next()
     expect(fail).toHaveBeenCalledTimes(1)
     expect(String(fail.mock.calls[0]?.[0])).toContain('could not be read')
+  })
+})
+
+describe('the first card’s delay', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  // The conductor as `Tour` holds it, with the delay the application sets.
+  const held = (registry: TourRegistry, firstCardDelay?: number) =>
+    renderHook(() =>
+      useTourConductor({
+        registry,
+        seen: {},
+        onSeen: () => {},
+        firstCardDelay,
+        fail: () => {},
+      })
+    )
+
+  it('shows no card until the delay has passed from its mounting, then the first due', () => {
+    jest.useFakeTimers()
+    const registry = createTourRegistry()
+    control(registry, card('a'))
+    const { result } = held(registry)
+    control(registry, card('b'))
+    frames.next()
+    act(() => jest.advanceTimersByTime(TOUR_FIRST_CARD_DELAY - 1))
+    expect(result.current.showing).toBeNull()
+    act(() => jest.advanceTimersByTime(1))
+    expect(result.current.showing?.card.id).toBe('a')
+    expect(TOUR_FIRST_CARD_DELAY).toBe(500)
+  })
+
+  it('waits as long as the application asks, and not at all for 0', () => {
+    jest.useFakeTimers()
+    const registry = createTourRegistry()
+    control(registry, card('a'))
+    const later = held(registry, 50)
+    act(() => jest.advanceTimersByTime(49))
+    expect(later.result.current.showing).toBeNull()
+    act(() => jest.advanceTimersByTime(1))
+    expect(later.result.current.showing?.card.id).toBe('a')
+    expect(held(registry, 0).result.current.showing?.card.id).toBe('a')
+  })
+
+  it('looks no more once it goes before the delay has passed', () => {
+    jest.useFakeTimers()
+    const registry = createTourRegistry()
+    control(registry, card('a'))
+    const onShowing = mock((_showing: TourShowing | null) => {})
+    const { unmount } = renderHook(() =>
+      useTourConductor({
+        registry,
+        seen: {},
+        onSeen: () => {},
+        onShowing,
+        fail: () => {},
+      })
+    )
+    unmount()
+    act(() => jest.advanceTimersByTime(TOUR_FIRST_CARD_DELAY))
+    expect(onShowing).not.toHaveBeenCalled()
   })
 })

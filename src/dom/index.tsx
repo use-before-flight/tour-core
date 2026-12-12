@@ -25,6 +25,7 @@ import type { TourRect, TourRegistry } from '../tourRegistry.js'
 import { TourRegistryProvider } from '../useTourItem.js'
 
 export * from '../index.js'
+export { TOUR_FIRST_CARD_DELAY } from '../tour/tourProps.js'
 export type { TourBaseProps, TourLabels } from '../tour/tourProps.js'
 
 // THE PARTS IT DRAWS, each dressed by the class name of the same name in

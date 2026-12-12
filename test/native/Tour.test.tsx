@@ -212,6 +212,7 @@ const Host = ({ children }: HostProps) => {
   const [record, setRecord] = useState(() => readTourSeen({}))
   return (
     <Tour
+      firstCardDelay={0}
       seen={record}
       onSeen={(entries) => {
         written.push(entries)
@@ -316,7 +317,7 @@ describe('the tour, drawn with React Native', () => {
     expect(styleOf('tour-layer')).toMatchObject({ zIndex: 2 })
     unmount()
     render(
-      <Tour seen={{}} onSeen={() => {}} styles={{}}>
+      <Tour firstCardDelay={0} seen={{}} onSeen={() => {}} styles={{}}>
         <Control spec={A} />
       </Tour>
     )

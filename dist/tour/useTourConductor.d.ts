@@ -1,7 +1,7 @@
 import type { TourShowing } from '../tourDecide.js';
 import type { TourRegistry } from '../tourRegistry.js';
 import type { TourBaseProps } from './tourProps.js';
-export type TourConductorOptions = Pick<TourBaseProps, 'seen' | 'onSeen' | 'onShowing'> & {
+export type TourConductorOptions = Pick<TourBaseProps, 'seen' | 'onSeen' | 'onShowing' | 'firstCardDelay'> & {
     readonly registry: TourRegistry;
     readonly fail: (error: unknown) => void;
 };

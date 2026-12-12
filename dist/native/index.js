@@ -11,6 +11,7 @@ import { TOUR_SCREEN_EDGE } from '../tourPlacement.js';
 import { TourRegistryProvider } from '../useTourItem.js';
 import { revealInScrollViews, scrollViewsHolding, } from './revealInScrollViews.js';
 export * from '../index.js';
+export { TOUR_FIRST_CARD_DELAY } from '../tour/tourProps.js';
 // Made with StyleSheet.create, because react-native-web draws a view that
 // lets presses pass by it to the page only from a style made so: `box-none`
 // has no CSS of its own, and in a style written straight onto the element

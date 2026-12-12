@@ -61,6 +61,7 @@ export const useTourLayer = ({
   seen,
   onSeen,
   onShowing,
+  firstCardDelay,
   keepClear,
   fail,
   platform,
@@ -70,6 +71,7 @@ export const useTourLayer = ({
     seen,
     onSeen,
     onShowing,
+    firstCardDelay,
     fail,
   })
   const display = useTourFrame({

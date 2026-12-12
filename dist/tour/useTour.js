@@ -35,12 +35,13 @@ export const useTourHost = (welcome, onFailure) => {
     return { registry, welcomeRef, failed, fail };
 };
 // WHAT THE LAYER DRAWS, and the ways on from it.
-export const useTourLayer = ({ registry, seen, onSeen, onShowing, keepClear, fail, platform, }) => {
+export const useTourLayer = ({ registry, seen, onSeen, onShowing, firstCardDelay, keepClear, fail, platform, }) => {
     const { showing, look, close } = useTourConductor({
         registry,
         seen,
         onSeen,
         onShowing,
+        firstCardDelay,
         fail,
     });
     const display = useTourFrame({

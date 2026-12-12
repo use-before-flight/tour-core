@@ -2,8 +2,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, } from 'reac
 import { decideTour } from '../tourDecide.js';
 import { dueCards } from '../tourDue.js';
 import { cardsSeen, isUnseen } from '../tourRecord.js';
-// THE CONDUCTOR: what shows, from the registry and the record. It looks
-// as it mounts, on the frame after the registry changes, so a page's
+import { TOUR_FIRST_CARD_DELAY } from './tourProps.js';
+// THE CONDUCTOR: what shows, from the registry and the record. It holds
+// every look until the first card's delay has passed from its mounting,
+// and then looks; after that, on the frame after the registry changes, so a page's
 // registrations count once and a ref React takes away and hands back in
 // one commit is still there, and whenever the record changes, so a card
 // marked seen elsewhere is withdrawn. The close button decides at once.
@@ -25,11 +27,14 @@ export const useTourConductor = (options) => {
     const [showing, setShowing] = useState(null);
     const shown = useRef(null);
     const marked = useRef({});
+    const held = useRef(true);
     const latest = useRef(options);
     useLayoutEffect(() => {
         latest.current = options;
     });
     const decide = useCallback((event) => {
+        if (held.current)
+            return;
         const { seen: record, onSeen, onShowing, fail } = latest.current;
         try {
             const due = dueCards(registry.items(), { ...record, ...marked.current });
@@ -58,6 +63,21 @@ export const useTourConductor = (options) => {
         }
         look();
     }, [seen, look]);
+    useEffect(() => {
+        const delay = latest.current.firstCardDelay ?? TOUR_FIRST_CARD_DELAY;
+        const release = () => {
+            held.current = false;
+            look();
+        };
+        if (delay <= 0) {
+            release();
+            return;
+        }
+        const timer = setTimeout(release, delay);
+        return () => {
+            clearTimeout(timer);
+        };
+    }, [look]);
     useEffect(() => {
         let frame = null;
         const stop = registry.subscribe(() => {

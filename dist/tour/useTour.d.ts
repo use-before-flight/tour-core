@@ -18,7 +18,7 @@ export type TourLayerOptions = Omit<TourBaseProps, 'welcome' | 'onFailure' | 'ch
     readonly fail: (error: unknown) => void;
     readonly platform: TourPlatform;
 };
-export declare const useTourLayer: ({ registry, seen, onSeen, onShowing, keepClear, fail, platform, }: TourLayerOptions) => {
+export declare const useTourLayer: ({ registry, seen, onSeen, onShowing, firstCardDelay, keepClear, fail, platform, }: TourLayerOptions) => {
     display: import("./tourProps.js").TourDisplay | null;
     close: () => void;
 };

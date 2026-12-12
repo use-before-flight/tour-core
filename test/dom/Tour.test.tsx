@@ -131,6 +131,7 @@ const Host = ({
   const [record, setRecord] = useState(() => readTourSeen(seen))
   return (
     <Tour
+      firstCardDelay={0}
       welcome={welcome}
       seen={record}
       onSeen={(entries) => {
@@ -675,6 +676,7 @@ describe('a tour that fails', () => {
         <p>The page</p>
         {tour && (
           <Tour
+            firstCardDelay={0}
             seen={{}}
             onSeen={() => {}}
             onShowing={(showing) => {

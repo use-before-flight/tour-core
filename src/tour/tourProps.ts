@@ -20,6 +20,12 @@ export const TOUR_LABELS: TourLabels = {
 // is drawn from a symbol font of another look on each platform.
 export const TOUR_CLOSE_MARK = '×'
 
+// How long `Tour` waits, once drawn, before it shows any card. A screen
+// reader on the web announces only what arrives in a live region already
+// on the page, and a card shown at once arrives with the layer that holds
+// its region, so the first card would go unannounced.
+export const TOUR_FIRST_CARD_DELAY = 500
+
 // WHAT AN APPLICATION HANDS `Tour`, whichever renderer draws it; each adds
 // the styles its platform takes.
 export interface TourBaseProps {
@@ -38,6 +44,8 @@ export interface TourBaseProps {
   // mounted again, and calls nothing more but `onShowing(null)`, if a card
   // was showing.
   onFailure?: (error: unknown) => void
+  // In milliseconds; `TOUR_FIRST_CARD_DELAY` by default. A test may set 0.
+  firstCardDelay?: number
   // A rectangle the card must not cover, given the whole of what it rings,
   // both in the window's coordinates, and the element registered, such as
   // an open menu whose row the card explains: the card stands beside it.

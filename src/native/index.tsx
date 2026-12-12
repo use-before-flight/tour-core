@@ -35,6 +35,7 @@ import {
 } from './revealInScrollViews.js'
 
 export * from '../index.js'
+export { TOUR_FIRST_CARD_DELAY } from '../tour/tourProps.js'
 export type { TourBaseProps, TourLabels } from '../tour/tourProps.js'
 
 // THE PARTS IT DRAWS, each dressed by the style of the same name in
