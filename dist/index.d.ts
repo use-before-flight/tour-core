@@ -11,5 +11,6 @@ export type { TourDecision, TourEvent, TourShowing } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_RING_GROWTH, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
 export type { TourPlacement, TourSize } from './tourPlacement.js';
 export type { TourRef } from './tourRef.js';
+export { TOUR_FIRST_CARD_DELAY } from './tour/tourProps.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';
 export type { TourItemRing } from './useTourItem.js';

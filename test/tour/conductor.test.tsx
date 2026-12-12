@@ -7,7 +7,7 @@ import type {
   TourSeen,
   TourShowing,
 } from '../../src/index.js'
-import { TOUR_FIRST_CARD_DELAY } from '../../src/tour/tourProps.js'
+import { TOUR_FIRST_CARD_DELAY } from '../../src/index.js'
 import { useTourConductor } from '../../src/tour/useTourConductor.js'
 import { testFrames } from '../frames.js'
 

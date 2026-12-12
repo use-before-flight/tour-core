@@ -9,4 +9,5 @@ export { createTourRegistry } from './tourRegistry.js';
 export { dueCards, ringRect, showingItem } from './tourDue.js';
 export { decideTour } from './tourDecide.js';
 export { placeTourCard, TOUR_CARD_GAP, TOUR_RING_GROWTH, TOUR_SCREEN_EDGE, } from './tourPlacement.js';
+export { TOUR_FIRST_CARD_DELAY } from './tour/tourProps.js';
 export { TourRegistryProvider, useTourItem, useTourRegistry, } from './useTourItem.js';

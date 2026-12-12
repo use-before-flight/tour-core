@@ -27,6 +27,7 @@ export {
 } from './tourPlacement.js'
 export type { TourPlacement, TourSize } from './tourPlacement.js'
 export type { TourRef } from './tourRef.js'
+export { TOUR_FIRST_CARD_DELAY } from './tour/tourProps.js'
 export {
   TourRegistryProvider,
   useTourItem,
