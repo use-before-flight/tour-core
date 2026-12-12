@@ -4,6 +4,7 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, } from 
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
+import { useFocusReturn } from '../tour/useFocusReturn.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
@@ -23,10 +24,12 @@ const FIXED = StyleSheet.create({
     raised: { zIndex: 1 },
     // Over the whole of `Tour`, taking no press itself. A ring or card
     // reaching past its edge is cut there, so on the web it gives no box
-    // round `Tour` more to scroll.
+    // round `Tour` more to scroll; and focus returned to it draws no ring
+    // round the window.
     layer: {
         ...StyleSheet.absoluteFill,
         overflow: 'hidden',
+        outlineWidth: 0,
         pointerEvents: 'box-none',
     },
     ring: { pointerEvents: 'none' },
@@ -77,7 +80,7 @@ const CloseButton = ({ name, styles, onPress }) => {
 // THE CARD AND ITS RING, over the page and under anything drawn in a
 // window of its own, such as a Modal. The card takes presses; every other
 // press passes by to the page. It is announced politely as it arrives, and
-// focus never moves.
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const layerRef = useRef(null);
     const cardRef = useRef(null);
@@ -104,7 +107,10 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const titleId = useId();
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
-    return (_jsxs(View, { ref: layerRef, testID: "tour-layer", style: [FIXED.raised, styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
+    // React Native on iOS says nothing of where VoiceOver is, so focus is
+    // returned on the web alone.
+    useFocusReturn(layerRef, drawn?.card.id ?? null, Platform.OS === 'web');
+    return (_jsxs(View, { ref: layerRef, tabIndex: -1, testID: "tour-layer", style: [FIXED.raised, styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
                         styles.card,
                         {
                             position: 'absolute',

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
+import { useFocusReturn } from '../tour/useFocusReturn.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
@@ -13,11 +14,13 @@ export * from '../index.js';
 export { TOUR_FIRST_CARD_DELAY } from '../tour/tourProps.js';
 // Over the whole window, whatever holds `Tour`, taking no press itself.
 // A ring or card reaching past the window's edge is cut there, so it gives
-// no box round the layer more to scroll.
+// no box round the layer more to scroll. Focus returned to the layer draws
+// no ring round the window.
 const LAYER = {
     position: 'fixed',
     inset: 0,
     overflow: 'hidden',
+    outline: 'none',
     pointerEvents: 'none',
 };
 const box = (rect) => ({
@@ -38,7 +41,7 @@ const TITLE = { flex: '1 1 auto', minWidth: 0 };
 // over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
-// focus never moves.
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const layerRef = useRef(null);
     const cardRef = useRef(null);
@@ -65,7 +68,8 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const titleId = useId();
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
-    return (_jsxs("div", { ref: layerRef, "data-testid": "tour-layer", className: styles.layer, style: LAYER, children: [drawn?.ring && (_jsx("div", { "aria-hidden": true, "data-testid": "tour-ring", className: styles.ring, style: { ...box(drawn.ring), pointerEvents: 'none' } })), _jsx("div", { "aria-live": "polite", children: drawn !== null && (_jsxs("div", { ref: cardRef, role: "dialog", "aria-labelledby": titleId, "data-testid": "tour-card", className: styles.card, style: {
+    useFocusReturn(layerRef, drawn?.card.id ?? null, true);
+    return (_jsxs("div", { ref: layerRef, tabIndex: -1, "data-testid": "tour-layer", className: styles.layer, style: LAYER, children: [drawn?.ring && (_jsx("div", { "aria-hidden": true, "data-testid": "tour-ring", className: styles.ring, style: { ...box(drawn.ring), pointerEvents: 'none' } })), _jsx("div", { "aria-live": "polite", children: drawn !== null && (_jsxs("div", { ref: cardRef, role: "dialog", "aria-labelledby": titleId, "data-testid": "tour-card", className: styles.card, style: {
                         position: 'absolute',
                         boxSizing: 'border-box',
                         left: placement?.left ?? 0,

@@ -9,7 +9,7 @@
 - A card has one button, a close button showing × at the end of its title, which a screen reader calls Close (`labels.close`). It marks the card showing seen and shows the next due card at once. `decideTour` takes `'look'` or `'close'`.
 - Skip goes. A tour is no longer one flow the user steps through, so Skip marked seen the cards of controls the user had not yet met; now only the card showing is ever marked.
 - The progress count goes: `tourProgress`, `isLastCard`, and `TourShowing`'s `passed` and `count`, so `TourShowing` is `{ card }`. A user who carries on using the application leaves a tour at no point, and cards joining a tour as their controls were drawn made its progress seem to go backwards.
-- Escape does nothing of the tour's; focus never moves.
+- Escape does nothing of the tour's, and focus never moves to a card. On the web, focus in a card that goes returns to the page: to the element that had it before, or to the layer, so the next Tab reaches the next card's close button.
 - On iOS a control is scrolled into view by walking up from it to each scroll view that holds it and calling the `scrollTo` a ScrollView adds to its own host element, so nothing is named to the tour.
 - `showingItem(items, id)` replaces `showingRect`: it answers the card's first drawn registration in page order with what it rings now, `{ item, rect }`, or `undefined` once none is drawn, so a renderer can ring and reveal the element.
 - The registry tells its listeners at once, on each change, each one though another throws, and then throws the first error. A listener that looks should look on the next frame, as `Tour` does, since React takes a ref away and hands it back within one commit when the ref's function changes.

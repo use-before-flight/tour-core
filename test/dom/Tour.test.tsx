@@ -617,6 +617,111 @@ describe('the tour, drawn with React DOM', () => {
   })
 })
 
+describe('focus as a card goes', () => {
+  const close = () => screen.getByTestId('tour-close')
+
+  it('returns to the element in the page that had it as it moved into the card', () => {
+    render(
+      <Host>
+        <button type="button">Before</button>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    const before = screen.getByText('Before')
+    before.focus()
+    close().focus()
+    fireEvent.click(close())
+    expect(title()).toBe('The b')
+    expect(document.activeElement).toBe(before)
+  })
+
+  it('returns to the layer where nothing in the page had it, so the next stop is the next card’s close button', () => {
+    render(
+      <Host>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    close().focus()
+    fireEvent.click(close())
+    const layer = screen.getByTestId('tour-layer')
+    expect(document.activeElement).toBe(layer)
+    expect(layer.tabIndex).toBe(-1)
+    expect(layer.style.outlineStyle).toBe('none')
+    expect(layer.contains(close())).toBe(true)
+  })
+
+  it('returns to the layer where the element that had it has left the page', () => {
+    const page = (before: boolean) => (
+      <Host>
+        {before && <button type="button">Before</button>}
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    const { rerender } = render(page(true))
+    screen.getByText('Before').focus()
+    close().focus()
+    rerender(page(false))
+    fireEvent.click(close())
+    expect(document.activeElement).toBe(screen.getByTestId('tour-layer'))
+  })
+
+  it('returns as the card is withdrawn, its control gone', () => {
+    const page = (a: boolean) => (
+      <Host>
+        <button type="button">Before</button>
+        {a && <Control spec={A} />}
+      </Host>
+    )
+    const { rerender } = render(page(true))
+    const before = screen.getByText('Before')
+    before.focus()
+    close().focus()
+    rerender(page(false))
+    frames.next()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    expect(document.activeElement).toBe(before)
+  })
+
+  it('leaves focus that has moved back to the page where it is', () => {
+    render(
+      <Host>
+        <button type="button">Before</button>
+        <button type="button">Elsewhere</button>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    screen.getByText('Before').focus()
+    close().focus()
+    const elsewhere = screen.getByText('Elsewhere')
+    elsewhere.focus()
+    fireEvent.click(close())
+    expect(document.activeElement).toBe(elsewhere)
+  })
+
+  it('returns before the layer goes, as Tour does', () => {
+    const page = (tour: boolean) => (
+      <>
+        <button type="button">Outside</button>
+        {tour && (
+          <Host>
+            <Control spec={A} />
+          </Host>
+        )}
+      </>
+    )
+    const { rerender } = render(page(true))
+    const outside = screen.getByText('Outside')
+    outside.focus()
+    close().focus()
+    rerender(page(false))
+    expect(document.activeElement).toBe(outside)
+  })
+})
+
 describe('a tour that fails', () => {
   const quiet = () => spyOn(console, 'error').mockImplementation(() => {})
 

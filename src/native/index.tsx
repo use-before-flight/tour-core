@@ -16,6 +16,7 @@ import type {
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { openedInBrowser } from '../tour/openedInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
+import { useFocusReturn } from '../tour/useFocusReturn.js'
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourBox, TourPlatform } from '../tour/tourProps.js'
 import {
@@ -68,10 +69,12 @@ const FIXED = StyleSheet.create({
   raised: { zIndex: 1 },
   // Over the whole of `Tour`, taking no press itself. A ring or card
   // reaching past its edge is cut there, so on the web it gives no box
-  // round `Tour` more to scroll.
+  // round `Tour` more to scroll; and focus returned to it draws no ring
+  // round the window.
   layer: {
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',
+    outlineWidth: 0,
     pointerEvents: 'box-none',
   },
   ring: { pointerEvents: 'none' },
@@ -161,7 +164,7 @@ interface LayerProps extends Omit<
 // THE CARD AND ITS RING, over the page and under anything drawn in a
 // window of its own, such as a Modal. The card takes presses; every other
 // press passes by to the page. It is announced politely as it arrives, and
-// focus never moves.
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const layerRef = useRef<HostInstance>(null)
   const cardRef = useRef<HostInstance>(null)
@@ -191,10 +194,14 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const titleId = useId()
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
+  // React Native on iOS says nothing of where VoiceOver is, so focus is
+  // returned on the web alone.
+  useFocusReturn(layerRef, drawn?.card.id ?? null, Platform.OS === 'web')
 
   return (
     <View
       ref={layerRef}
+      tabIndex={-1}
       testID="tour-layer"
       style={[FIXED.raised, styles.layer, FIXED.layer]}
     >

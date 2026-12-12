@@ -468,6 +468,37 @@ describe('the tour, drawn with React Native', () => {
     expect(drawn()).toEqual([false, false])
   })
 
+  // React Native on iOS says nothing of where VoiceOver is; on the web
+  // focus is react-native-web's elements' own.
+  it('returns focus to the page as a card goes on the web, and not on iOS', () => {
+    const page = (
+      <Host>
+        <button type="button">Before</button>
+        <Control spec={A} />
+        <Control spec={B} />
+      </Host>
+    )
+    const closeWith = () => {
+      const before = screen.getByText('Before')
+      before.focus()
+      screen.getByRole('button', { name: 'Close' }).focus()
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+      return before
+    }
+    const { unmount } = render(page)
+    expect(screen.getByTestId('tour-layer').tabIndex).toBe(-1)
+    expect(styleOf('tour-layer')).toMatchObject({ outlineWidth: 0 })
+    closeWith()
+    expect(title()).toBe('The b')
+    expect(document.activeElement).not.toBe(screen.getByText('Before'))
+    unmount()
+    platform.OS = 'web'
+    render(page)
+    const before = closeWith()
+    expect(title()).toBe('The b')
+    expect(document.activeElement).toBe(before)
+  })
+
   // React Native on iOS says nothing of what a control has open; on the
   // web, react-native-web hands the page its aria-expanded and
   // aria-controls.

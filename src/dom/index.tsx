@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom'
 import { clipsInBrowser } from '../tour/clipsInBrowser.js'
 import { openedInBrowser } from '../tour/openedInBrowser.js'
 import { revealInBrowser } from '../tour/revealInBrowser.js'
+import { useFocusReturn } from '../tour/useFocusReturn.js'
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js'
 import type { TourBaseProps, TourPlatform } from '../tour/tourProps.js'
 import {
@@ -48,11 +49,13 @@ export interface TourProps extends TourBaseProps {
 
 // Over the whole window, whatever holds `Tour`, taking no press itself.
 // A ring or card reaching past the window's edge is cut there, so it gives
-// no box round the layer more to scroll.
+// no box round the layer more to scroll. Focus returned to the layer draws
+// no ring round the window.
 const LAYER: CSSProperties = {
   position: 'fixed',
   inset: 0,
   overflow: 'hidden',
+  outline: 'none',
   pointerEvents: 'none',
 }
 
@@ -84,7 +87,7 @@ interface LayerProps extends Omit<
 // over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
-// focus never moves.
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const layerRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -114,10 +117,12 @@ const Layer = ({ styles, labels, registry, fail, ...rest }: LayerProps) => {
   const titleId = useId()
   const words = tourLabels(labels)
   const drawn = display?.onScreen === true ? display : null
+  useFocusReturn(layerRef, drawn?.card.id ?? null, true)
 
   return (
     <div
       ref={layerRef}
+      tabIndex={-1}
       data-testid="tour-layer"
       className={styles.layer}
       style={LAYER}
