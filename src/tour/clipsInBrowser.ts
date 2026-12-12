@@ -24,21 +24,33 @@ export type BrowserHolder = {
   readonly style: CSSStyleDeclaration
 }
 
+// The window takes the body's overflow, and stands for it, where the
+// root's overflow is visible; otherwise the body is a box like any other,
+// as on a page whose body scrolls inside a root that hides its own.
+const bodyIsBox = (page: Document, view: Window): boolean => {
+  const { overflowX, overflowY } = view.getComputedStyle(page.documentElement)
+  return [overflowX, overflowY].some(
+    (overflow) => overflow !== '' && overflow !== 'visible'
+  )
+}
+
 // THE BOXES THAT HOLD AN ELEMENT IN A BROWSER, the innermost first, each
-// with its computed style: each box round it up to the document's body
-// that holds it as a containing block. An element drawn absolute escapes
-// every box round it up to the first one positioned, and one drawn fixed
-// escapes them all, and the window's scroll with them.
+// with its computed style: each box round it up to the document's root
+// that holds it as a containing block, the body among them only where it
+// is a box of its own. An element drawn absolute escapes every box round
+// it up to the first one positioned, and one drawn fixed escapes them all,
+// and the window's scroll with them.
 export const holdersInBrowser = (
   element: Element,
   view: Window
 ): { readonly boxes: readonly BrowserHolder[]; readonly fixed: boolean } => {
   const page = element.ownerDocument
+  const last = bodyIsBox(page, view) ? page.documentElement : page.body
   const boxes: BrowserHolder[] = []
   let position = view.getComputedStyle(element).position
   for (
     let node = parentOf(element);
-    node !== null && node !== page.body && node !== page.documentElement;
+    node !== null && node !== last && node !== page.documentElement;
     node = parentOf(node)
   ) {
     if (position === 'fixed') break
@@ -54,8 +66,7 @@ export const holdersInBrowser = (
 }
 
 // THE BOXES THAT CLIP AN ELEMENT IN A BROWSER: each box that holds it
-// whose overflow is not visible, up to the document's body, whose overflow
-// is the window's, and the layer stands for the window. Counting a box
+// whose overflow is not visible, and the layer stands for the window. Counting a box
 // that does not clip would hide a card for good and hold the tour, so a
 // box is left out where that is in doubt.
 export const clipsInBrowser = (element: TourElement): readonly TourBox[] => {

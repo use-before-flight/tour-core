@@ -230,6 +230,65 @@ describe('revealing a control in a browser', () => {
     }
   })
 
+  it('scrolls the body where it scrolls inside a root that hides its overflow, and not the window', () => {
+    const root = document.documentElement
+    const page = document.scrollingElement ?? root
+    const inWindow: [Element, string, number][] = [
+      [root, 'clientWidth', 1000],
+      [root, 'clientHeight', 800],
+      [page, 'scrollWidth', 1000],
+      [page, 'scrollHeight', 3000],
+    ]
+    for (const [node, name, value] of inWindow) {
+      Object.defineProperty(node, name, { value, configurable: true })
+    }
+    const { body } = document
+    const measures: [string, number][] = [
+      ['clientLeft', 0],
+      ['clientTop', 0],
+      ['clientWidth', 1000],
+      ['clientHeight', 800],
+      ['scrollWidth', 1000],
+      ['scrollHeight', 3000],
+      ['scrollLeft', 0],
+      ['scrollTop', 0],
+    ]
+    for (const [name, value] of measures) {
+      Object.defineProperty(body, name, { value, configurable: true })
+    }
+    const bodyScrolled = mock((_to: Scrolled) => {})
+    Object.defineProperty(body, 'scrollBy', {
+      value: bodyScrolled,
+      configurable: true,
+    })
+    const windowScrolled = spyOn(window, 'scrollBy').mockImplementation(
+      () => {}
+    )
+    try {
+      body.dataset.rect = at(0, 0, 1000, 800)
+      body.style.overflowY = 'auto'
+      const below = control(at(0, 1000, 200, 40))
+      nest(below)
+      revealInBrowser(below)
+      expect(bodyScrolled).not.toHaveBeenCalled()
+      expect(windowScrolled).toHaveBeenCalledTimes(1)
+      root.style.overflowY = 'hidden'
+      revealInBrowser(below)
+      expect(bodyScrolled.mock.calls).toEqual([
+        [{ left: 0, top: 1040 + TOUR_CARD_GAP - 800, behavior: 'smooth' }],
+      ])
+      expect(windowScrolled).toHaveBeenCalledTimes(1)
+    } finally {
+      windowScrolled.mockRestore()
+      root.style.overflowY = ''
+      body.style.overflowY = ''
+      delete body.dataset.rect
+      for (const [name] of measures) Reflect.deleteProperty(body, name)
+      Reflect.deleteProperty(body, 'scrollBy')
+      for (const [node, name] of inWindow) Reflect.deleteProperty(node, name)
+    }
+  })
+
   it('does nothing in a DOM that cannot scroll a box', () => {
     const list = document.createElement('div')
     list.style.overflowY = 'auto'
