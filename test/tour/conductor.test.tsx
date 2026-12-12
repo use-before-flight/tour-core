@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, jest, mock } from 'bun:test'
 import { act, renderHook } from '@testing-library/react'
-import { createTourRegistry, readTourSeen } from '../../src/index.js'
+import {
+  createTourRegistry,
+  isNewcomer,
+  readTourSeen,
+} from '../../src/index.js'
 import type {
   TourCardSpec,
   TourRegistry,
@@ -133,6 +137,18 @@ describe('the conductor', () => {
     control(registry, card('c'))
     frames.next()
     expect(showing()).toBe('c')
+  })
+
+  it('counts the card closed as seen in deciding what follows, so a card for newcomers alone does not follow it', () => {
+    const registry = createTourRegistry()
+    control(registry, card('a', { when: isNewcomer }))
+    control(registry, card('b', { when: isNewcomer }))
+    const { result, rerender, showing, written, told } = conducted(registry)
+    act(() => result.current.close())
+    expect(showing()).toBeNull()
+    rerender({ seen: readTourSeen({ a: 1 }) })
+    expect(written).toEqual([{ a: 1 }])
+    expect(told).toEqual(['a', null])
   })
 
   it('tells the application what shows only as it changes, not at every look', () => {

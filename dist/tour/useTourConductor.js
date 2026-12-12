@@ -37,7 +37,17 @@ export const useTourConductor = (options) => {
             return;
         const { seen: record, onSeen, onShowing, fail } = latest.current;
         try {
-            const due = dueCards(registry.items(), { ...record, ...marked.current });
+            // A card closed counts as seen for the cards that follow it, so
+            // one due only while the record lacks it, as a newcomer's is,
+            // does not show and then go once the record comes back.
+            const closing = event === 'close' && shown.current !== null
+                ? cardsSeen([shown.current.card])
+                : {};
+            const due = dueCards(registry.items(), {
+                ...record,
+                ...marked.current,
+                ...closing,
+            });
             const decision = decideTour(shown.current, due.map(({ card }) => card), event);
             if (decision.kind === 'stay')
                 return;
