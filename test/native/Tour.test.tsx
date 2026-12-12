@@ -67,11 +67,9 @@ interface PressableProps {
   onHoverOut?: () => void
   style?: unknown
   children?: ReactNode | ((state: PressState) => ReactNode)
-  ref?: Ref<HTMLButtonElement>
 }
 
 const Pressable = ({
-  ref,
   testID,
   role,
   'aria-label': label,
@@ -86,7 +84,6 @@ const Pressable = ({
   return createElement(
     'button',
     {
-      ref,
       role,
       'aria-label': label,
       'data-testid': testID,
@@ -473,7 +470,7 @@ describe('the tour, drawn with React Native', () => {
 
   // React Native on iOS says nothing of where VoiceOver is; on the web
   // focus is react-native-web's elements' own.
-  it('moves focus to a card arriving with nothing focused, and back to the page as it goes, on the web and not on iOS', () => {
+  it('returns focus to the page as a card goes on the web, and not on iOS, and never moves it to a card', () => {
     const page = (
       <Host>
         <button type="button">Before</button>
@@ -488,7 +485,6 @@ describe('the tour, drawn with React Native', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close' }))
       return before
     }
-    const closeButton = () => screen.getByRole('button', { name: 'Close' })
     const { unmount } = render(page)
     expect(document.activeElement).toBe(document.body)
     expect(screen.getByTestId('tour-layer').tabIndex).toBe(-1)
@@ -499,7 +495,7 @@ describe('the tour, drawn with React Native', () => {
     unmount()
     platform.OS = 'web'
     render(page)
-    expect(document.activeElement).toBe(closeButton())
+    expect(document.activeElement).toBe(document.body)
     const before = closeWith()
     expect(title()).toBe('The b')
     expect(document.activeElement).toBe(before)

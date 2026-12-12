@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
-import { useTourFocus } from '../tour/useTourFocus.js';
+import { useFocusReturn } from '../tour/useFocusReturn.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
@@ -40,7 +40,7 @@ const TITLE = { flex: '1 1 auto', minWidth: 0 };
 // over it only by the application's `layer` class. The card
 // takes presses; every other press passes by to the page. It is announced
 // politely as it arrives, from a live region already on the page, and
-// takes focus as it arrives only while nothing has it.
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const layerRef = useRef(null);
     const cardRef = useRef(null);
@@ -67,15 +67,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const titleId = useId();
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
-    const closeRef = useRef(null);
-    useTourFocus({
-        layerRef,
-        closeRef,
-        showing: display?.card.id ?? null,
-        drawn: drawn?.card.id ?? null,
-        placed: placement !== null,
-        enabled: true,
-    });
+    useFocusReturn(layerRef, drawn?.card.id ?? null, true);
     return (_jsxs("div", { ref: layerRef, tabIndex: -1, "data-testid": "tour-layer", className: styles.layer, style: LAYER, children: [drawn?.ring && (_jsx("div", { "aria-hidden": true, "data-testid": "tour-ring", className: styles.ring, style: { ...box(drawn.ring), pointerEvents: 'none' } })), _jsx("div", { "aria-live": "polite", children: drawn !== null && (_jsxs("div", { ref: cardRef, role: "dialog", "aria-labelledby": titleId, "data-testid": "tour-card", className: styles.card, style: {
                         position: 'absolute',
                         boxSizing: 'border-box',
@@ -84,7 +76,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
                         maxWidth: drawn.layer.width - 2 * TOUR_SCREEN_EDGE,
                         pointerEvents: 'auto',
                         visibility: placement === null ? 'hidden' : undefined,
-                    }, children: [_jsxs("div", { style: HEADING, children: [_jsx("h2", { id: titleId, "data-testid": "tour-card-title", className: styles.title, style: TITLE, children: drawn.card.title }), _jsx("button", { ref: closeRef, type: "button", "data-testid": "tour-close", "aria-label": words.close, className: styles.close, onClick: close, children: TOUR_CLOSE_MARK })] }), _jsx("p", { className: styles.body, children: drawn.card.body })] })) })] }));
+                    }, children: [_jsxs("div", { style: HEADING, children: [_jsx("h2", { id: titleId, "data-testid": "tour-card-title", className: styles.title, style: TITLE, children: drawn.card.title }), _jsx("button", { type: "button", "data-testid": "tour-close", "aria-label": words.close, className: styles.close, onClick: close, children: TOUR_CLOSE_MARK })] }), _jsx("p", { className: styles.body, children: drawn.card.body })] })) })] }));
 };
 // The element the layer is drawn into, put first in the one it is to be
 // drawn in, so the card's close button comes first in the order the

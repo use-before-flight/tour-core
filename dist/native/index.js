@@ -4,7 +4,7 @@ import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, View, } from 
 import { clipsInBrowser } from '../tour/clipsInBrowser.js';
 import { openedInBrowser } from '../tour/openedInBrowser.js';
 import { revealInBrowser } from '../tour/revealInBrowser.js';
-import { useTourFocus } from '../tour/useTourFocus.js';
+import { useFocusReturn } from '../tour/useFocusReturn.js';
 import { TOUR_CLOSE_MARK } from '../tour/tourProps.js';
 import { TourBoundary, tourLabels, useTourHost, useTourLayer, } from '../tour/useTour.js';
 import { useTourPlacement } from '../tour/useTourFrame.js';
@@ -64,9 +64,9 @@ const openedBy = (element) => Platform.OS === 'web' ? openedInBrowser(element) :
 const announce = (card) => {
     AccessibilityInfo.announceForAccessibility(`${card.title}. ${card.body}`);
 };
-const CloseButton = ({ name, styles, onPress, ref }) => {
+const CloseButton = ({ name, styles, onPress }) => {
     const [hovered, setHovered] = useState(false);
-    return (_jsx(Pressable, { ref: ref, role: "button", "aria-label": name, testID: "tour-close", onPress: onPress, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false), style: ({ pressed }) => [
+    return (_jsx(Pressable, { role: "button", "aria-label": name, testID: "tour-close", onPress: onPress, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false), style: ({ pressed }) => [
             styles.close,
             hovered && styles.closeHovered,
             pressed && styles.closePressed,
@@ -78,8 +78,8 @@ const CloseButton = ({ name, styles, onPress, ref }) => {
 };
 // THE CARD AND ITS RING, over the page and under anything drawn in a
 // window of its own, such as a Modal. The card takes presses; every other
-// press passes by to the page. It is announced politely as it arrives,
-// and on the web takes focus as it arrives only while nothing has it.
+// press passes by to the page. It is announced politely as it arrives, and
+// focus never moves to it.
 const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const layerRef = useRef(null);
     const cardRef = useRef(null);
@@ -107,16 +107,8 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
     const words = tourLabels(labels);
     const drawn = display?.onScreen === true ? display : null;
     // React Native on iOS says nothing of where VoiceOver is, so focus is
-    // moved on the web alone.
-    const closeRef = useRef(null);
-    useTourFocus({
-        layerRef,
-        closeRef,
-        showing: display?.card.id ?? null,
-        drawn: drawn?.card.id ?? null,
-        placed: placement !== null,
-        enabled: Platform.OS === 'web',
-    });
+    // returned on the web alone.
+    useFocusReturn(layerRef, drawn?.card.id ?? null, Platform.OS === 'web');
     return (_jsxs(View, { ref: layerRef, tabIndex: -1, testID: "tour-layer", style: [FIXED.raised, styles.layer, FIXED.layer], children: [drawn?.ring && (_jsx(View, { "aria-hidden": true, testID: "tour-ring", style: [styles.ring, box(drawn.ring), FIXED.ring] })), _jsx(View, { "aria-live": "polite", style: FIXED.layer, children: drawn !== null && (_jsxs(View, { ref: cardRef, role: "dialog", "aria-labelledby": titleId, testID: "tour-card", style: [
                         styles.card,
                         {
@@ -126,7 +118,7 @@ const Layer = ({ styles, labels, registry, fail, ...rest }) => {
                             maxWidth: drawn.layer.width - 2 * TOUR_SCREEN_EDGE,
                             opacity: placement === null ? 0 : 1,
                         },
-                    ], children: [_jsxs(View, { style: FIXED.heading, children: [_jsx(Text, { nativeID: titleId, role: "heading", testID: "tour-card-title", style: [styles.title, FIXED.title], children: drawn.card.title }), _jsx(CloseButton, { ref: closeRef, name: words.close, styles: styles, onPress: close })] }), _jsx(Text, { style: styles.body, children: drawn.card.body })] })) })] }));
+                    ], children: [_jsxs(View, { style: FIXED.heading, children: [_jsx(Text, { nativeID: titleId, role: "heading", testID: "tour-card-title", style: [styles.title, FIXED.title], children: drawn.card.title }), _jsx(CloseButton, { name: words.close, styles: styles, onPress: close })] }), _jsx(Text, { style: styles.body, children: drawn.card.body })] })) })] }));
 };
 // THE TOUR, FOR REACT NATIVE AND REACT-NATIVE-WEB: rendered once round the
 // page, it gives the page its registry, registers the welcome on its own
