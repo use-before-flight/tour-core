@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { tourCardFaults } from '../src/index.js'
+import { isTourCard, tourCardFaults } from '../src/index.js'
 import type { TourCardSpec } from '../src/index.js'
 
 const card = (over: Partial<TourCardSpec> = {}): TourCardSpec => ({
@@ -38,5 +38,31 @@ describe("the rules a card's compiler cannot check", () => {
     expect(tourCardFaults([card(), card({ title: 'Other' })])).toEqual([
       'Card "search" is declared more than once.',
     ])
+  })
+})
+
+describe('the shape of a card', () => {
+  it('is an id, a revision, a title and words, and perhaps a condition', () => {
+    expect(isTourCard(card())).toBe(true)
+    expect(isTourCard(card({ when: () => true }))).toBe(true)
+    expect(isTourCard({ ...card(), when: undefined })).toBe(true)
+  })
+
+  it('is not anything else', () => {
+    const { body: _body, ...wordless } = card()
+    for (const value of [
+      null,
+      undefined,
+      'search',
+      1,
+      [],
+      () => {},
+      wordless,
+      { ...card(), revision: '1' },
+      { ...card(), title: null },
+      { ...card(), when: true },
+    ]) {
+      expect(isTourCard(value)).toBe(false)
+    }
   })
 })

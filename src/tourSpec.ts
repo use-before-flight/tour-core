@@ -15,20 +15,30 @@ import type { TourSeen } from './tourRecord.js'
 // whose condition is that the record is empty. A condition on the
 // application's own state is the control's to make, by registering its
 // card or not, so this code names no store.
-//
-// AN INTERACTABLE CARD lets the user use what it rings while the card
-// shows: the application lets presses inside the ring through to it, and
-// still holds everything else still. Using it is never a step of the
-// tour; Next moves on whether the user has used it or not. It means
-// nothing on a card that rings nothing.
 export type TourCardSpec = {
   readonly id: string
   readonly revision: number
   readonly title: string
   readonly body: string
   readonly when?: (seen: TourSeen) => boolean
-  readonly interactable?: boolean
 }
+
+// Whether a value has a card's shape: for a value the compiler cannot
+// see, such as an export of a module loaded while a test runs.
+export const isTourCard = (value: unknown): value is TourCardSpec =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'string' &&
+  'revision' in value &&
+  typeof value.revision === 'number' &&
+  'title' in value &&
+  typeof value.title === 'string' &&
+  'body' in value &&
+  typeof value.body === 'string' &&
+  (!('when' in value) ||
+    value.when === undefined ||
+    typeof value.when === 'function')
 
 // Lower-case letters, digits and hyphens, so an id can be folded into a
 // longer one (a server's list of seen ids, say) without escaping.

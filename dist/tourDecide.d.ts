@@ -1,9 +1,7 @@
 import type { TourCardSpec } from './tourSpec.js';
-export type TourEvent = 'look' | 'next' | 'skip';
+export type TourEvent = 'look' | 'close';
 export type TourShowing = {
     readonly card: TourCardSpec;
-    readonly passed: number;
-    readonly count: number;
 };
 export type TourDecision = {
     readonly kind: 'stay';
@@ -16,5 +14,3 @@ export type TourDecision = {
     readonly marks: readonly TourCardSpec[];
 };
 export declare const decideTour: (showing: TourShowing | null, due: readonly TourCardSpec[], event: TourEvent) => TourDecision;
-export declare const tourProgress: (showing: TourShowing) => number;
-export declare const isLastCard: (showing: TourShowing) => boolean;

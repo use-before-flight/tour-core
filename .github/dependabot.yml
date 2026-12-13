@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    # A bump that changes what the compiler writes (TypeScript itself, or a
+    # type package that changes a declaration) fails the dist check until
+    # `bun run build` is run and dist/ committed on the bump's own branch.
+    ignore:
+      # The App's React Native release fixes these four together, and the
+      # renderers are built and tested against what the App runs, so they move
+      # by hand, with the App's React Native upgrade, never on their own.
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: 'react-native'
+      - dependency-name: '@react-native/*'
+    # Minor and patch bumps come one pull request a group; a major bump comes
+    # alone, so each one that changes an interface can be read and reverted
+    # by itself.
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      production-dependencies:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly

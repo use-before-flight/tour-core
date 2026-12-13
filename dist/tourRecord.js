@@ -25,8 +25,7 @@ export const isUnseen = (card, seen) => {
         : undefined;
     return revision === undefined || revision < card.revision;
 };
-// The entries that mark cards seen, at their revisions: one card for
-// Next, every due card for Skip.
+// The entries that mark cards seen, each at its revision.
 export const cardsSeen = (cards) => {
     const seen = emptySeen();
     for (const card of cards)

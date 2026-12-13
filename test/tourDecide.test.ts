@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { decideTour, isLastCard, tourProgress } from '../src/index.js'
+import { decideTour } from '../src/index.js'
 import type { TourCardSpec, TourDecision, TourShowing } from '../src/index.js'
 
 const card = (id: string): TourCardSpec => ({
@@ -20,14 +20,12 @@ const NEWCOMER = [
   'help',
 ].map(card)
 
-const shown = (decision: TourDecision): TourShowing => {
+const shown = (decision: TourDecision): string => {
   if (decision.kind !== 'show') throw new Error(`Expected a card shown`)
-  return decision.showing
+  return decision.showing.card.id
 }
 
-// "n of N", as the progress bar draws it.
-const reads = (showing: TourShowing): string =>
-  `${showing.card.id} ${showing.passed + 1} of ${showing.count}`
+const ids = (cards: readonly TourCardSpec[]): string[] => cards.map((c) => c.id)
 
 describe('what the tour does next', () => {
   it("takes a newcomer through the first visit's cards in page order", () => {
@@ -37,77 +35,69 @@ describe('what the tour does next', () => {
     const marked: string[] = []
     while (decision.kind === 'show') {
       const { showing } = decision
-      seen.push(reads(showing))
-      decision = decideTour(showing, due, 'next')
-      if (decision.kind !== 'stay') {
-        marked.push(...decision.marks.map((c) => c.id))
-      }
+      seen.push(showing.card.id)
+      decision = decideTour(showing, due, 'close')
+      if (decision.kind !== 'stay') marked.push(...ids(decision.marks))
       due = due.filter((c) => c.id !== showing.card.id)
     }
     expect(decision.kind).toBe('end')
-    expect(marked).toEqual(NEWCOMER.map((c) => c.id))
-    expect(seen).toEqual([
-      'welcome 1 of 8',
-      'canvas 2 of 8',
-      'badge 3 of 8',
-      'save 4 of 8',
-      'undo 5 of 8',
-      'zoom 6 of 8',
-      'search 7 of 8',
-      'help 8 of 8',
-    ])
+    expect(seen).toEqual(ids(NEWCOMER))
+    expect(marked).toEqual(ids(NEWCOMER))
   })
 
-  it('works the tour out again at Next, taking in what changed', () => {
-    // On Undo, 5 of 8, the window narrows: Zoom and Search move into a
-    // menu, and the menu's button is drawn.
-    const undo: TourShowing = { card: card('undo'), passed: 4, count: 8 }
+  it('works the tour out again at a close, taking in what changed', () => {
+    // On Undo the window narrows: Zoom and Search move into a menu, and the
+    // menu's button is drawn.
+    const undo: TourShowing = { card: card('undo') }
     const after = [card('undo'), card('help'), card('menu')]
-    expect(reads(shown(decideTour(undo, after, 'next')))).toBe('help 6 of 7')
+    expect(shown(decideTour(undo, after, 'close'))).toBe('help')
   })
 
-  it('leaves the card showing, and its progress, while it is still due', () => {
-    const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
+  it('marks only the card showing at a close, and no card the user has not seen', () => {
+    const search: TourShowing = { card: card('search') }
+    const decision = decideTour(
+      search,
+      [card('search'), card('help'), card('zoom')],
+      'close'
+    )
+    expect(decision).toEqual({
+      kind: 'show',
+      showing: { card: card('help') },
+      marks: [card('search')],
+    })
+  })
+
+  it('leaves the card showing while it is still due', () => {
+    const search: TourShowing = { card: card('search') }
     expect(
       decideTour(search, [card('search'), card('x'), card('y')], 'look')
     ).toEqual({ kind: 'stay' })
   })
 
-  it('withdraws a card no longer due, unmarked, and shows the next in the same decision, the progress kept', () => {
-    const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
+  it('withdraws a card no longer due, unmarked, and shows the next in the same decision', () => {
+    const search: TourShowing = { card: card('search') }
     expect(decideTour(search, [card('help')], 'look')).toEqual({
       kind: 'show',
-      showing: { card: card('help'), passed: 6, count: 7 },
+      showing: { card: card('help') },
       marks: [],
     })
   })
 
   it('ends the tour when nothing is due as its card is withdrawn', () => {
-    const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
+    const search: TourShowing = { card: card('search') }
     expect(decideTour(search, [], 'look')).toEqual({ kind: 'end', marks: [] })
   })
 
-  it('marks every due card at Skip, the one showing first, and ends', () => {
-    const search: TourShowing = { card: card('search'), passed: 6, count: 8 }
-    const decision = decideTour(search, [card('search'), card('help')], 'skip')
-    expect(decision.kind).toBe('end')
-    expect(
-      decision.kind === 'end' ? decision.marks.map((c) => c.id) : []
-    ).toEqual(['search', 'help'])
+  it("ends the tour at the last due card's close, marking it", () => {
+    const help: TourShowing = { card: card('help') }
+    expect(decideTour(help, [card('help')], 'close')).toEqual({
+      kind: 'end',
+      marks: [card('help')],
+    })
   })
 
   it('shows nothing while nothing is due, and does nothing with no card showing', () => {
     expect(decideTour(null, [], 'look')).toEqual({ kind: 'stay' })
-    expect(decideTour(null, NEWCOMER, 'next')).toEqual({ kind: 'stay' })
-    expect(decideTour(null, NEWCOMER, 'skip')).toEqual({ kind: 'stay' })
-  })
-
-  it('fills the progress bar to the cards shown over those and the cards due', () => {
-    const first: TourShowing = { card: card('a'), passed: 0, count: 8 }
-    const last: TourShowing = { card: card('b'), passed: 7, count: 8 }
-    expect(tourProgress(first)).toBe(1 / 8)
-    expect(tourProgress(last)).toBe(1)
-    expect(isLastCard(first)).toBe(false)
-    expect(isLastCard(last)).toBe(true)
+    expect(decideTour(null, NEWCOMER, 'close')).toEqual({ kind: 'stay' })
   })
 })
